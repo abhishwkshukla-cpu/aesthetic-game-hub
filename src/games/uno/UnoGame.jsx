@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, RotateCcw, Sparkles, Volume2, AlertTriangle } from 'lucide-react';
 import UnoCard, { UnoCardBack } from './UnoCard';
+import WinConfetti from '../../components/WinConfetti';
 import {
   COLOR_STYLES,
   UNO_COLORS,
@@ -14,20 +15,20 @@ import {
   pickAIMove,
 } from './unoEngine';
 
-function OpponentSeat({ player, cardCount, isTurn, compact = false }) {
+const OpponentSeat = React.memo(function OpponentSeat({ player, cardCount, isTurn, compact = false }) {
   const visibleCount = Math.min(cardCount, compact ? 6 : 9);
   const mid = (visibleCount - 1) / 2;
 
   return (
     <div
-      className={`flex flex-col items-center px-2.5 py-1.5 rounded-2xl border transition ${
+      className={`flex flex-col items-center px-2.5 py-1.5 rounded-2xl border transition-transform duration-150 ${
         isTurn
           ? 'bg-white/15 border-white/60 ring-2 ring-white/25 shadow-lg'
-          : 'bg-white/[0.05] border-white/10 opacity-85'
+          : 'bg-white/[0.05] border-white/10'
       }`}
     >
       <div className="flex items-center gap-1.5 mb-1.5">
-        <span className="text-[11px] sm:text-xs font-bold text-[#F1F5F9] truncate max-w-[70px] sm:max-w-[110px]">
+        <span className="text-[11px] font-bold text-[#F1F5F9] truncate max-w-[72px]">
           {player.name}
         </span>
         <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-white text-[#1C1F24]">
@@ -37,34 +38,32 @@ function OpponentSeat({ player, cardCount, isTurn, compact = false }) {
 
       <div
         className={`relative flex items-center justify-center ${
-          compact ? 'h-12 w-20 sm:h-16 sm:w-28' : 'h-14 w-32 sm:h-16 sm:w-40'
+          compact ? 'h-12 w-20' : 'h-14 w-32'
         }`}
       >
-        <AnimatePresence>
-          {Array.from({ length: visibleCount }).map((_, idx) => {
-            const offset = idx - mid;
-            const rotate = offset * (compact ? 7 : 5.5);
-            const x = offset * (compact ? 7 : 10);
-            const y = Math.abs(offset) * 1.2;
-            return (
-              <motion.div
-                key={`opp_${player.id}_${idx}`}
-                initial={{ opacity: 0, y: -12, scale: 0.8 }}
-                animate={{ opacity: 1, x, y, rotate, scale: compact ? 0.82 : 0.92 }}
-                exit={{ opacity: 0, y: 14, scale: 0.8 }}
-                transition={{ type: 'spring', stiffness: 280, damping: 22 }}
-                style={{ zIndex: idx + 1 }}
-                className="absolute"
-              >
-                <UnoCardBack size="mini" />
-              </motion.div>
-            );
-          })}
-        </AnimatePresence>
+        {Array.from({ length: visibleCount }).map((_, idx) => {
+          const offset = idx - mid;
+          const rotate = offset * (compact ? 7 : 5.5);
+          const x = offset * (compact ? 7 : 10);
+          const y = Math.abs(offset) * 1.2;
+          const scale = compact ? 0.82 : 0.92;
+          return (
+            <div
+              key={`opp_${player.id}_${idx}`}
+              style={{
+                zIndex: idx + 1,
+                transform: `translate3d(${x}px, ${y}px, 0) rotate(${rotate}deg) scale(${scale})`,
+              }}
+              className="absolute transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]"
+            >
+              <UnoCardBack size="mini" />
+            </div>
+          );
+        })}
       </div>
     </div>
   );
-}
+});
 
 export default function UnoGame({
   mode, // 'online' | 'ai'
@@ -122,14 +121,14 @@ export default function UnoGame({
     return () => clearTimeout(timeout);
   }, [state, currentPlayer, mode]);
 
-  // Automatic Turn Pass after drawing an unplayable card (~700ms)
+  // Automatic Turn Pass after drawing an unplayable card (~600ms)
   useEffect(() => {
     if (!state || state.winnerId || !state.autoPassPending) return;
     if (mode === 'online' && currentPlayer?.id !== localPlayerId) return;
 
     const timer = setTimeout(() => {
       commitState(applyUnoPass(state, currentPlayer.id));
-    }, 700);
+    }, 600);
 
     return () => clearTimeout(timer);
   }, [state?.autoPassPending, state?.currentTurn, mode]);
@@ -138,7 +137,7 @@ export default function UnoGame({
 
   const handleCardClick = (card) => {
     if (!isMyTurn) return;
-    if (!isCardPlayable(card, topCard, state.activeColor)) return;
+    if (!isCardPlayable(card, topCard, state.activeColor, myHand)) return;
 
     if (card.color === 'wild') {
       setPendingWildCardId(card.id);
@@ -349,7 +348,7 @@ export default function UnoGame({
 
         <div className="w-full overflow-x-auto overflow-y-visible flex flex-nowrap items-end px-4 py-6 touch-pan-x scroll-smooth no-scrollbar">
           {myHand.map((card, idx) => {
-            const playable = isMyTurn && isCardPlayable(card, topCard, state.activeColor);
+            const playable = isMyTurn && isCardPlayable(card, topCard, state.activeColor, myHand);
             return (
               <button
                 key={card.id}
@@ -358,11 +357,11 @@ export default function UnoGame({
                 disabled={!playable}
                 style={{ zIndex: idx + 1 }}
                 className={`relative shrink-0 opacity-100 ${
-                  idx > 0 ? '-ml-5 sm:-ml-6' : ''
-                } transition-transform duration-150 hover:z-50 focus:z-50 ${
+                  idx > 0 ? '-ml-5' : ''
+                } transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:z-50 focus:z-50 ${
                   playable
-                    ? 'cursor-pointer -translate-y-1 hover:-translate-y-4 active:-translate-y-4 rounded-2xl ring-2 ring-white/85 shadow-[0_0_16px_rgba(255,255,255,0.28)]'
-                    : 'brightness-[0.82] cursor-not-allowed'
+                    ? 'cursor-pointer -translate-y-2 hover:-translate-y-4 active:-translate-y-4 rounded-2xl ring-2 ring-white shadow-lg'
+                    : 'translate-y-1 cursor-not-allowed'
                 }`}
               >
                 <UnoCard card={card} size="hand" />
@@ -379,12 +378,14 @@ export default function UnoGame({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+            transition={{ duration: 0.15 }}
+            className="absolute inset-0 z-50 bg-black/65 flex items-center justify-center p-4"
           >
             <motion.div
-              initial={{ scale: 0.92 }}
+              initial={{ scale: 0.94 }}
               animate={{ scale: 1 }}
-              exit={{ scale: 0.92 }}
+              exit={{ scale: 0.94 }}
+              transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
               className="rounded-3xl p-6 max-w-xs w-full bg-[#1C1F24] border border-white/15 shadow-2xl text-center text-[#F1F5F9]"
             >
               <h3 className="text-base font-bold mb-4">Choose Wild Color</h3>
@@ -395,7 +396,7 @@ export default function UnoGame({
                     onClick={() => handleWildColorSelect(c)}
                     className={`py-4 rounded-2xl ${COLOR_STYLES[c].bg} ${
                       c === 'yellow' ? 'text-slate-900' : 'text-white'
-                    } font-black text-sm shadow-md active:scale-95 transition border-2 border-white`}
+                    } font-black text-sm shadow-md active:scale-95 transition-transform duration-150 border-2 border-white`}
                   >
                     {COLOR_STYLES[c].label}
                   </button>
@@ -406,24 +407,29 @@ export default function UnoGame({
         )}
       </AnimatePresence>
 
-      {/* Winner Modal */}
+      {/* Winner Modal + Confetti */}
       <AnimatePresence>
         {state.winnerId && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
+            transition={{ duration: 0.18 }}
+            className="absolute inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
           >
+            <WinConfetti />
             <motion.div
-              initial={{ scale: 0.92, y: 10 }}
+              initial={{ scale: 0.9, y: 10 }}
               animate={{ scale: 1, y: 0 }}
-              className="rounded-3xl p-7 max-w-sm w-full bg-[#1C1F24] border border-white/15 shadow-2xl text-center text-[#F1F5F9]"
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="relative z-10 rounded-3xl p-7 max-w-sm w-full bg-[#1C1F24] border border-white/20 shadow-[0_0_40px_rgba(255,255,255,0.12)] text-center text-[#F1F5F9]"
             >
-              <Sparkles className="w-10 h-10 text-amber-400 mx-auto mb-3" />
+              <div className="w-14 h-14 rounded-2xl bg-amber-400/20 border border-amber-400/40 flex items-center justify-center mx-auto mb-3">
+                <Sparkles className="w-8 h-8 text-amber-400" />
+              </div>
               <h2 className="text-2xl font-bold mb-1">
                 {state.players.find((p) => p.id === state.winnerId)?.name} Wins!
               </h2>
-              <p className="text-xs text-slate-400 mb-6">Game Over</p>
+              <p className="text-xs text-slate-400 mb-6">Victory Celebration</p>
               <div className="flex gap-3">
                 <button
                   onClick={handleRestart}

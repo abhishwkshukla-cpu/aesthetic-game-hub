@@ -101,8 +101,13 @@ export function createInitialUnoState(playersList) {
   };
 }
 
-export function isCardPlayable(card, topCard, activeColor) {
+export function isCardPlayable(card, topCard, activeColor, hand = []) {
   if (!card || !topCard) return false;
+  if (card.value === 'wild4') {
+    // Official Uno Rule: Wild Draw Four is legal ONLY when player holds NO card matching activeColor
+    const hasMatchingColor = hand.some((c) => c.color === activeColor);
+    return !hasMatchingColor;
+  }
   if (card.color === 'wild') return true;
   if (card.color === activeColor) return true;
   if (card.value === topCard.value) return true;
@@ -139,7 +144,7 @@ export function applyUnoPlay(state, playerId, cardId, chosenColor = null) {
 
   const card = hand[cardIndex];
   const topCard = state.discardPile[state.discardPile.length - 1];
-  if (!isCardPlayable(card, topCard, state.activeColor)) return state;
+  if (!isCardPlayable(card, topCard, state.activeColor, hand)) return state;
 
   const nextHand = hand.filter((c) => c.id !== cardId);
   let nextDeck = [...state.deck];
@@ -301,7 +306,7 @@ export function applyUnoPenaltyCatch(state, targetPlayerId) {
 export function pickAIMove(state, aiPlayerId) {
   const hand = state.hands[aiPlayerId] || [];
   const topCard = state.discardPile[state.discardPile.length - 1];
-  const playable = hand.filter((c) => isCardPlayable(c, topCard, state.activeColor));
+  const playable = hand.filter((c) => isCardPlayable(c, topCard, state.activeColor, hand));
 
   if (playable.length === 0) {
     return state.hasDrawnThisTurn ? { type: 'pass' } : { type: 'draw' };

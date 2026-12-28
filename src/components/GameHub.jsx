@@ -264,12 +264,8 @@ export default function GameHub({
           </div>
         </div>
 
-        {/* Animated Game Cards */}
-        <div
-          className={`grid gap-5 ${
-            visibleGames.length === 1 ? 'grid-cols-1 max-w-sm mx-auto' : 'grid-cols-1 md:grid-cols-3'
-          }`}
-        >
+        {/* Animated Game Cards (Clean 1-Col Mobile Shell) */}
+        <div className="grid grid-cols-1 gap-4">
           {visibleGames.map((game, idx) => {
             const isHovered = hoveredGame === game.id;
             return (

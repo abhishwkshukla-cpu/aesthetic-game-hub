@@ -86,7 +86,18 @@ export function useOnlineRoom() {
         'postgres_changes',
         { event: '*', schema: 'public', table: 'game_states', filter: `room_code=eq.${code}` },
         (payload) => {
-          if (payload.new) setGameStateRow(payload.new);
+          if (payload.new) {
+            setGameStateRow((prev) => {
+              if (
+                prev &&
+                prev.version === payload.new.version &&
+                prev.updated_at === payload.new.updated_at
+              ) {
+                return prev;
+              }
+              return payload.new;
+            });
+          }
         }
       )
       .subscribe();

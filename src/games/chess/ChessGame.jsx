@@ -3,6 +3,7 @@ import { Chess } from 'chess.js';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, RotateCcw, Sparkles, Crown, Undo2, Flag, ArrowUpDown } from 'lucide-react';
 import ChessPieceSvg from './ChessPieceSvg';
+import WinConfetti from '../../components/WinConfetti';
 
 const PIECE_SYMBOLS = {
   wp: '♙',
@@ -463,7 +464,7 @@ export default function ChessGame({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4"
+            className="absolute inset-0 z-50 bg-black/65 flex items-center justify-center p-4"
           >
             <div className="rounded-3xl p-5 glass-panel text-center">
               <h3 className="text-sm font-bold text-white mb-3">Promote Pawn</h3>
@@ -483,18 +484,19 @@ export default function ChessGame({
         )}
       </AnimatePresence>
 
-      {/* Winner / Draw Modal */}
+      {/* Winner / Draw Modal + Confetti */}
       <AnimatePresence>
         {state.winner && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="fixed inset-0 z-50 bg-black/65 backdrop-blur-md flex items-center justify-center p-4"
+            className="absolute inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
           >
+            {state.winner !== 'draw' && <WinConfetti />}
             <motion.div
               initial={{ scale: 0.92 }}
               animate={{ scale: 1 }}
-              className="rounded-3xl p-7 max-w-sm w-full glass-panel text-center"
+              className="relative z-10 rounded-3xl p-7 max-w-sm w-full glass-panel text-center"
             >
               {state.winner === 'draw' ? (
                 <Sparkles className="w-10 h-10 text-slate-300 mx-auto mb-3" />

@@ -67,7 +67,7 @@ function CenterGraphic({ card, colorHex }) {
   );
 }
 
-export function UnoCardBack({ size = 'mini' }) {
+export const UnoCardBack = React.memo(function UnoCardBack({ size = 'mini' }) {
   const dimensions =
     size === 'pile'
       ? 'w-24 h-36 sm:w-28 sm:h-40 rounded-2xl p-1'
@@ -98,9 +98,9 @@ export function UnoCardBack({ size = 'mini' }) {
       </div>
     </div>
   );
-}
+});
 
-export default function UnoCard({ card, size = 'hand' }) {
+const UnoCard = React.memo(function UnoCard({ card, size = 'hand' }) {
   const style = COLOR_STYLES[card.color] || COLOR_STYLES.wild;
   const corner = formatCardCorner(card.value);
   const isYellow = card.color === 'yellow';
@@ -138,4 +138,6 @@ export default function UnoCard({ card, size = 'hand' }) {
       </div>
     </div>
   );
-}
+});
+
+export default UnoCard;

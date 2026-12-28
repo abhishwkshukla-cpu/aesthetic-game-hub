@@ -127,79 +127,81 @@ export default function App() {
 
   return (
     <AudioProvider isGameplay={isGameplay} onlineRoomCode={activeOnlineRoomCode}>
-      <div className="relative min-h-screen w-full overflow-x-hidden isolate">
-        <DynamicBackground showSceneCharacters={screen === 'landing'} isGameplay={isGameplay} />
-        <FloatingControls visible={isGameplay} />
+      <div className="min-h-screen w-full bg-[#07090d] flex justify-center">
+        <div className="max-w-[430px] w-full min-h-[100dvh] mx-auto relative overflow-x-hidden shadow-2xl bg-[#07090d] isolate">
+          <DynamicBackground isGameplay={isGameplay} />
+          <FloatingControls visible={isGameplay} />
 
-        <div className="relative z-10">
-          {screen === 'landing' && (
-            <LandingPage
-              playerName={playerName}
-              onPlayerNameChange={handlePlayerNameChange}
-              onSelectMode={handleSelectMode}
-              isOnline={isOnline}
-            />
-          )}
+          <div className="relative z-10 min-h-[100dvh]">
+            {screen === 'landing' && (
+              <LandingPage
+                playerName={playerName}
+                onPlayerNameChange={handlePlayerNameChange}
+                onSelectMode={handleSelectMode}
+                isOnline={isOnline}
+              />
+            )}
 
-          {screen === 'hub' && (
-            <GameHub
-              mode={selectedMode}
-              playerName={playerName}
-              onBack={() => setScreen('landing')}
-              onLaunchBotGame={handleLaunchBotGame}
-              onCreateOnlineRoom={handleCreateOnlineRoom}
-              onJoinOnlineRoom={handleJoinOnlineRoom}
-              onlineError={online.error}
-              onlineLoading={online.loading}
-            />
-          )}
+            {screen === 'hub' && (
+              <GameHub
+                mode={selectedMode}
+                playerName={playerName}
+                onBack={() => setScreen('landing')}
+                onLaunchBotGame={handleLaunchBotGame}
+                onCreateOnlineRoom={handleCreateOnlineRoom}
+                onJoinOnlineRoom={handleJoinOnlineRoom}
+                onlineError={online.error}
+                onlineLoading={online.loading}
+              />
+            )}
 
-          {screen === 'lobby' && (
-            <OnlineLobby
-              room={online.room}
-              players={online.players}
-              localPlayerId={online.localPlayerId}
-              onToggleReady={online.toggleReady}
-              onStartGame={handleStartOnlineGame}
-              onLeave={async () => {
-                await online.leaveRoom();
-                setScreen('hub');
-              }}
-            />
-          )}
+            {screen === 'lobby' && (
+              <OnlineLobby
+                room={online.room}
+                players={online.players}
+                localPlayerId={online.localPlayerId}
+                onToggleReady={online.toggleReady}
+                onStartGame={handleStartOnlineGame}
+                onLeave={async () => {
+                  await online.leaveRoom();
+                  setScreen('hub');
+                }}
+              />
+            )}
 
-          {screen === 'game' && activeGameId === 'uno' && (
-            <UnoGame
-              mode={selectedMode}
-              playersList={botGame?.playersList}
-              localPlayerId={online.localPlayerId}
-              externalState={online.gameState}
-              onPushState={online.pushGameState}
-              onExit={handleExitGame}
-            />
-          )}
+            {screen === 'game' && activeGameId === 'uno' && (
+              <UnoGame
+                mode={selectedMode}
+                playersList={botGame?.playersList}
+                localPlayerId={online.localPlayerId}
+                externalState={online.gameState}
+                onPushState={online.pushGameState}
+                onExit={handleExitGame}
+              />
+            )}
 
-          {screen === 'game' && activeGameId === 'chess' && (
-            <ChessGame
-              mode={selectedMode}
-              playersList={botGame?.playersList}
-              localPlayerId={online.localPlayerId}
-              externalState={online.gameState}
-              onPushState={online.pushGameState}
-              onExit={handleExitGame}
-            />
-          )}
+            {screen === 'game' && activeGameId === 'chess' && (
+              <ChessGame
+                mode={selectedMode}
+                playersList={botGame?.playersList}
+                localPlayerId={online.localPlayerId}
+                externalState={online.gameState}
+                onPushState={online.pushGameState}
+                onExit={handleExitGame}
+              />
+            )}
 
-          {screen === 'game' && activeGameId === 'brain-dice' && (
-            <BrainDiceGame
-              mode={selectedMode}
-              playersList={botGame?.playersList}
-              localPlayerId={online.localPlayerId}
-              externalState={online.gameState}
-              onPushState={online.pushGameState}
-              onExit={handleExitGame}
-            />
-          )}
+            {screen === 'game' && activeGameId === 'brain-dice' && (
+              <BrainDiceGame
+                mode={selectedMode}
+                playersList={botGame?.playersList}
+                localPlayerId={online.localPlayerId}
+                externalState={online.gameState}
+                onPushState={online.pushGameState}
+                onExit={handleExitGame}
+              />
+            )}
+          </div>
         </div>
       </div>
     </AudioProvider>

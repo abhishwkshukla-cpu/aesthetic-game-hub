@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, RotateCcw, Sparkles, Dices, Flame } from 'lucide-react';
+import WinConfetti from '../../components/WinConfetti';
 
 // Solid Off-White High-Contrast Dice Pips & Geometric SVGs
 const DICE_FACES = [
@@ -417,12 +418,13 @@ export default function BrainDiceGame({
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="fixed inset-0 z-50 bg-black/65 backdrop-blur-md flex items-center justify-center p-4"
+            className="absolute inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
           >
+            {state.winnerId !== 'draw' && <WinConfetti />}
             <motion.div
               initial={{ scale: 0.92 }}
               animate={{ scale: 1 }}
-              className="rounded-3xl p-7 max-w-sm w-full glass-panel text-center"
+              className="relative z-10 rounded-3xl p-7 max-w-sm w-full glass-panel text-center"
             >
               <Sparkles className="w-10 h-10 text-amber-400 mx-auto mb-3" />
               <h2 className="text-2xl font-bold text-white mb-1">

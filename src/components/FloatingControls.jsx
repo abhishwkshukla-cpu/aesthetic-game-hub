@@ -54,16 +54,13 @@ export default function FloatingControls({ visible = false }) {
 
   return (
     <>
-      <div className="fixed top-3 right-3 sm:top-4 sm:right-4 z-50">
+      <div className="absolute top-3 right-3 z-50">
         <button
           onClick={() => setOpen((v) => !v)}
           aria-label="Music Settings"
-          className="relative p-2.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[#F1F5F9] hover:bg-white/15 transition active:scale-95"
+          className="p-2.5 rounded-full bg-white/10 border border-white/15 text-[#F1F5F9] hover:bg-white/15 transition active:scale-95"
         >
-          <Settings className="w-4 h-4 sm:w-5 sm:h-5" />
-          {isPlaying && musicEnabled && hasSongs && (
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-          )}
+          <Settings className="w-4 h-4" />
         </button>
       </div>
 
@@ -74,16 +71,17 @@ export default function FloatingControls({ visible = false }) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
               onClick={() => setOpen(false)}
-              className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs"
+              className="absolute inset-0 z-50 bg-black/50"
             />
 
             <motion.div
-              initial={{ opacity: 0, y: -12, scale: 0.96 }}
+              initial={{ opacity: 0, y: -10, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -12, scale: 0.96 }}
-              transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-              className="fixed top-16 right-3 sm:right-4 z-50 w-[calc(100vw-1.5rem)] max-w-xs rounded-3xl p-5 bg-[#1C1F24]/95 backdrop-blur-xl border border-white/15 shadow-2xl text-[#F1F5F9]"
+              exit={{ opacity: 0, y: -10, scale: 0.97 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className="absolute top-14 right-3 z-50 w-[calc(100%-1.5rem)] max-w-xs rounded-3xl p-5 bg-[#1C1F24]/95 border border-white/15 shadow-2xl text-[#F1F5F9]"
             >
               <div className="flex items-center justify-between mb-3.5">
                 <div className="flex items-center gap-2.5">
@@ -246,18 +244,26 @@ export default function FloatingControls({ visible = false }) {
                 </span>
               </div>
 
-              {/* Music OFF (Mute All) Toggle */}
+              {/* Unambiguous Room Music ON / OFF Toggle */}
               <button
                 onClick={toggleMusicEnabled}
-                className={`w-full py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-between transition ${
-                  !musicEnabled
-                    ? 'bg-rose-500/20 text-rose-200 border border-rose-500/35'
-                    : 'bg-white/10 text-slate-200 border border-white/15 hover:bg-white/15'
+                role="switch"
+                aria-checked={musicEnabled}
+                className={`w-full py-2.5 px-3.5 rounded-xl text-xs font-bold flex items-center justify-between transition border ${
+                  musicEnabled
+                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                    : 'bg-rose-500/20 text-rose-300 border-rose-500/40'
                 }`}
               >
-                <span>{musicEnabled ? 'Music OFF (Mute All)' : 'Music ON'}</span>
-                <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md bg-black/30">
-                  {musicEnabled ? 'ON' : 'OFF'}
+                <span>
+                  {musicEnabled ? 'Room Music: ON' : 'Room Music: OFF (Muted for All)'}
+                </span>
+                <span
+                  className={`w-9 h-5 rounded-full p-0.5 flex items-center transition-colors ${
+                    musicEnabled ? 'bg-emerald-500 justify-end' : 'bg-slate-600 justify-start'
+                  }`}
+                >
+                  <span className="w-4 h-4 rounded-full bg-white shadow" />
                 </span>
               </button>
             </motion.div>
