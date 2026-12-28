@@ -124,8 +124,8 @@ function AppShell() {
 
   return (
     <div className="relative min-h-screen w-full overflow-x-hidden isolate">
-      <DynamicBackground showSceneCharacters={screen === 'landing'} />
-      <FloatingControls />
+      <DynamicBackground showSceneCharacters={screen === 'landing'} isGameplay={screen === 'game'} />
+      <FloatingControls isLightPaper={screen === 'game'} />
 
       <div className="relative z-10">
       {screen === 'landing' && (

@@ -20,7 +20,7 @@ function formatTime(sec) {
   return `${m}:${s < 10 ? '0' : ''}${s}`;
 }
 
-export default function FloatingControls() {
+export default function FloatingControls({ isLightPaper = false }) {
   const {
     tracks,
     currentTrack,
@@ -49,11 +49,15 @@ export default function FloatingControls() {
         <button
           onClick={() => setOpen((v) => !v)}
           aria-label="Audio and Settings"
-          className="relative p-2.5 rounded-full glass-panel hover:bg-white/10 transition active:scale-95"
+          className={`relative p-2.5 rounded-full backdrop-blur-md border shadow-md transition active:scale-95 ${
+            isLightPaper
+              ? 'bg-white/75 border-black/15 text-[#1F242B] hover:bg-white'
+              : 'glass-panel hover:bg-white/10 text-white'
+          }`}
         >
-          <Settings className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
+          <Settings className="w-4 h-4 sm:w-5 sm:h-5" />
           {isPlaying && !musicDisabled && hasSongs && (
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
           )}
         </button>
       </div>

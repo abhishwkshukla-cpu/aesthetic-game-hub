@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 
-export default function DynamicBackground({ showSceneCharacters = true }) {
+export default function DynamicBackground({ showSceneCharacters = true, isGameplay = false }) {
   const canvasRef = useRef(null);
 
-  // Periodic Shooting Stars (every 4–7 seconds)
+  // Periodic Shooting Stars (only on Landing / Hub / Lobby)
   useEffect(() => {
+    if (isGameplay) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -88,7 +89,7 @@ export default function DynamicBackground({ showSceneCharacters = true }) {
       cancelAnimationFrame(animId);
       window.removeEventListener('resize', handleResize);
     };
-  }, []);
+  }, [isGameplay]);
 
   const grassBlades = useMemo(() => {
     return Array.from({ length: 64 }, (_, i) => ({
@@ -100,6 +101,31 @@ export default function DynamicBackground({ showSceneCharacters = true }) {
       delay: `${(i % 7) * 0.35}s`,
     }));
   }, []);
+
+  // Warm Grayish-Yellowish Sketchy Paper Background (Active Gameplay Only)
+  if (isGameplay) {
+    return (
+      <div
+        className="fixed inset-0 z-0 overflow-hidden pointer-events-none select-none bg-[#E6E1D3]"
+        style={{
+          backgroundImage:
+            'radial-gradient(circle at center, #EDE8DC 0%, #E0DAC9 65%, #D2CAB7 100%)',
+        }}
+      >
+        {/* Lightweight sketchy paper crosshatch & grain overlay */}
+        <div
+          className="absolute inset-0 opacity-[0.07]"
+          style={{
+            backgroundImage: `
+              repeating-linear-gradient(0deg, rgba(31,36,43,0.35) 0px, rgba(31,36,43,0.35) 1px, transparent 1px, transparent 22px),
+              repeating-linear-gradient(90deg, rgba(31,36,43,0.25) 0px, rgba(31,36,43,0.25) 1px, transparent 1px, transparent 22px),
+              repeating-linear-gradient(45deg, rgba(31,36,43,0.18) 0px, rgba(31,36,43,0.18) 1px, transparent 1px, transparent 9px)
+            `,
+          }}
+        />
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none select-none">
@@ -116,7 +142,7 @@ export default function DynamicBackground({ showSceneCharacters = true }) {
       {/* Dynamic Shooting Stars Canvas */}
       <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />
 
-      {/* Constant Glowing Moon (Steady Brightness, No Dimming/Pulsing) */}
+      {/* Constant Glowing Moon */}
       <div className="absolute top-6 right-8 sm:top-10 sm:right-20 w-28 h-28 sm:w-36 sm:h-36 opacity-100">
         <svg
           viewBox="0 0 160 160"
@@ -142,7 +168,7 @@ export default function DynamicBackground({ showSceneCharacters = true }) {
         </svg>
       </div>
 
-      {/* Continuously Flowing Crisp Clouds Across the Sky */}
+      {/* Continuously Flowing Crisp Clouds */}
       <div className="absolute inset-x-0 top-0 h-56 overflow-hidden pointer-events-none">
         <svg
           viewBox="0 0 260 60"
@@ -175,7 +201,7 @@ export default function DynamicBackground({ showSceneCharacters = true }) {
         </svg>
       </div>
 
-      {/* Swaying Grass Overlay (Very Bottom Edge) */}
+      {/* Swaying Grass Overlay */}
       {showSceneCharacters && (
         <div className="absolute bottom-0 inset-x-0 h-16 sm:h-20">
           <svg

@@ -318,11 +318,11 @@ export default function BrainDiceGame({
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center px-3 sm:px-6 pt-16 pb-6 max-w-2xl mx-auto">
-      <div className="w-full flex items-center justify-between mb-4">
+    <div className="min-h-screen w-full flex flex-col items-center justify-center px-3 sm:px-6 pt-14 pb-6 max-w-2xl mx-auto text-[#1F242B]">
+      <div className="w-full flex items-center justify-between mb-4 pr-12">
         <button
           onClick={onExit}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold glass-panel hover:bg-white/10 transition active:scale-95"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold bg-white/70 border border-black/15 text-[#1F242B] hover:bg-white transition active:scale-95 shadow-sm"
         >
           <ArrowLeft className="w-4 h-4" /> Exit
         </button>
@@ -331,9 +331,9 @@ export default function BrainDiceGame({
           animate={rollingDie ? { rotate: [0, 180, 360], scale: [1, 1.15, 1] } : {}}
           onClick={handleRollDice}
           disabled={!isMyTurn}
-          className="px-4 py-2 rounded-full text-xs font-bold glass-panel flex items-center gap-2 transition active:scale-95"
+          className="px-4 py-2 rounded-full text-xs font-bold bg-white/70 border border-black/15 text-[#1F242B] flex items-center gap-2 transition active:scale-95 shadow-sm"
         >
-          <Dices className="w-4 h-4 text-amber-400" />
+          <Dices className="w-4 h-4 text-amber-600" />
           <span>Multiplier: {state.diceMultiplier}x</span>
         </motion.button>
       </div>
@@ -344,24 +344,24 @@ export default function BrainDiceGame({
           return (
             <div
               key={p.id}
-              className={`rounded-2xl p-3.5 glass-panel flex items-center justify-between transition ${
-                isActive ? 'ring-2 ring-white scale-[1.02]' : 'opacity-75'
+              className={`rounded-2xl p-3.5 bg-white/70 border flex items-center justify-between transition shadow-sm ${
+                isActive ? 'border-[#1F242B] ring-2 ring-[#1F242B]/25 scale-[1.02]' : 'border-black/15 opacity-80'
               }`}
             >
               <div>
-                <p className="text-xs font-bold text-white truncate">{p.name}</p>
-                <div className="flex items-center gap-1 text-[11px] text-slate-400 mt-0.5">
-                  <Flame className="w-3 h-3 text-amber-400" />
+                <p className="text-xs font-bold text-[#1F242B] truncate">{p.name}</p>
+                <div className="flex items-center gap-1 text-[11px] text-slate-600 mt-0.5">
+                  <Flame className="w-3 h-3 text-amber-600" />
                   <span>Streak {state.streaks[p.id] || 0}</span>
                 </div>
               </div>
-              <span className="text-2xl font-black text-white">{state.scores[p.id] || 0}</span>
+              <span className="text-2xl font-black text-[#1F242B]">{state.scores[p.id] || 0}</span>
             </div>
           );
         })}
       </div>
 
-      <div className="mb-4 px-4 py-2 rounded-full text-xs font-bold glass-panel text-center">
+      <div className="mb-4 px-4 py-2 rounded-full text-xs font-bold bg-white/75 border border-black/15 text-[#1F242B] text-center shadow-sm">
         {state.phase === 'memorize'
           ? `Memorize the dice! Hiding in ${memorizeCountdown}s...`
           : state.lastAction}
@@ -390,9 +390,9 @@ export default function BrainDiceGame({
               >
                 <div
                   style={{ backfaceVisibility: 'hidden' }}
-                  className="absolute inset-0 rounded-2xl border border-white/15 bg-[#161A25] flex items-center justify-center shadow-[0_5px_0_rgba(0,0,0,0.35)]"
+                  className="absolute inset-0 rounded-2xl border-2 border-[#1F242B]/25 bg-[#F7F3E9] flex items-center justify-center shadow-[0_5px_0_rgba(31,36,43,0.2)]"
                 >
-                  <span className="text-lg text-slate-500 font-black">?</span>
+                  <span className="text-lg text-[#1F242B]/40 font-black">?</span>
                 </div>
 
                 <div
@@ -400,8 +400,8 @@ export default function BrainDiceGame({
                     backfaceVisibility: 'hidden',
                     transform: 'rotateY(180deg)',
                   }}
-                  className={`absolute inset-0 rounded-2xl ${tile.bg} border border-white/30 flex items-center justify-center shadow-[0_5px_0_rgba(0,0,0,0.25)] ${
-                    tile.matched ? 'opacity-65 ring-2 ring-emerald-400' : ''
+                  className={`absolute inset-0 rounded-2xl ${tile.bg} border-2 border-[#1F242B]/30 flex items-center justify-center shadow-[0_5px_0_rgba(31,36,43,0.25)] ${
+                    tile.matched ? 'opacity-65 ring-2 ring-emerald-600' : ''
                   }`}
                 >
                   <DiceSymbolSvg face={tile} />

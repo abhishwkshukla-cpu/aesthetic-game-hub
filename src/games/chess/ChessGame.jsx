@@ -277,35 +277,28 @@ export default function ChessGame({
   const canUndo = mode === 'ai' && !state.winner && (state.fenHistory?.length || 0) >= 3 && isMyTurn;
 
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center px-3 sm:px-6 pt-16 pb-6 max-w-3xl mx-auto">
+    <div className="min-h-screen w-full flex flex-col items-center justify-center px-3 sm:px-6 pt-14 pb-6 max-w-3xl mx-auto text-[#1F242B]">
       {/* Top Action Bar */}
-      <div className="w-full flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div className="w-full flex flex-wrap items-center justify-between gap-2 mb-3 pr-12">
         <button
           onClick={onExit}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold glass-panel hover:bg-white/10 transition active:scale-95"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold bg-white/70 border border-black/15 text-[#1F242B] hover:bg-white transition active:scale-95 shadow-sm"
         >
           <ArrowLeft className="w-4 h-4" /> Exit
         </button>
 
-        <div className="px-4 py-1.5 rounded-full text-xs font-bold glass-panel">
+        <div className="px-4 py-1.5 rounded-full text-xs font-bold bg-white/70 border border-black/15 text-[#1F242B] shadow-sm">
           {state.statusText}
         </div>
       </div>
 
       {/* Control Buttons Row */}
       <div className="w-full flex flex-wrap items-center justify-center gap-2 mb-3">
-        <button
-          onClick={handleRestart}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold glass-panel hover:bg-white/10 transition active:scale-95"
-        >
-          <RotateCcw className="w-3.5 h-3.5" /> New Game
-        </button>
-
         {mode === 'ai' && (
           <button
             onClick={handleUndo}
             disabled={!canUndo}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold glass-panel hover:bg-white/10 disabled:opacity-40 transition active:scale-95"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/70 border border-black/15 text-[#1F242B] hover:bg-white disabled:opacity-40 transition active:scale-95 shadow-sm"
           >
             <Undo2 className="w-3.5 h-3.5" /> Undo
           </button>
@@ -313,7 +306,7 @@ export default function ChessGame({
 
         <button
           onClick={() => setManualFlip((f) => !f)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold glass-panel hover:bg-white/10 transition active:scale-95"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/70 border border-black/15 text-[#1F242B] hover:bg-white transition active:scale-95 shadow-sm"
         >
           <ArrowUpDown className="w-3.5 h-3.5" /> Flip Board
         </button>
@@ -321,7 +314,7 @@ export default function ChessGame({
         {!state.winner && (
           <button
             onClick={handleResign}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold glass-panel text-rose-300 hover:bg-rose-500/20 transition active:scale-95"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/70 border border-black/15 text-rose-700 hover:bg-rose-50 transition active:scale-95 shadow-sm"
           >
             <Flag className="w-3.5 h-3.5" /> Resign
           </button>
@@ -329,14 +322,14 @@ export default function ChessGame({
       </div>
 
       {/* Top Player + Captured */}
-      <div className="w-full rounded-2xl px-4 py-2.5 mb-2.5 glass-panel flex items-center justify-between">
+      <div className="w-full max-w-[420px] mx-auto rounded-2xl px-4 py-2 mb-2 bg-white/70 border border-black/15 shadow-sm flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span
             className={`w-3 h-3 rounded-full border ${
-              flipBoard ? 'bg-white border-slate-400' : 'bg-[#0B0D12] border-white/40'
+              flipBoard ? 'bg-white border-slate-500' : 'bg-[#1F242B] border-black/40'
             }`}
           />
-          <span className="text-xs font-bold text-white">
+          <span className="text-xs font-bold text-[#1F242B]">
             {flipBoard ? whitePlayer?.name : blackPlayer?.name}
           </span>
         </div>
@@ -348,8 +341,8 @@ export default function ChessGame({
       </div>
 
       {/* Matte Chess Board (Strictly Square & Mobile-First) */}
-      <div className="w-full max-w-[420px] mx-auto aspect-square rounded-2xl p-1.5 sm:p-2 glass-panel shadow-2xl">
-        <div className="w-full h-full grid grid-cols-8 grid-rows-8 rounded-xl overflow-hidden border border-white/10">
+      <div className="w-full max-w-[420px] mx-auto aspect-square rounded-2xl p-1.5 bg-[#EDE8DC] border-2 border-[#1F242B]/30 shadow-xl">
+        <div className="w-full h-full grid grid-cols-8 grid-rows-8 rounded-xl overflow-hidden border border-[#1F242B]/25">
           {rows.map((row, rIdx) => {
             const actualRow = flipBoard ? rIdx + 1 : 8 - rIdx;
             const cols = flipBoard ? [...row].reverse() : row;
@@ -371,24 +364,24 @@ export default function ChessGame({
                   key={squareName}
                   onClick={() => handleSquareClick(squareName)}
                   className={`relative flex items-center justify-center select-none transition-colors ${
-                    isLight ? 'bg-[#E7E5DF]' : 'bg-[#7D8597]'
-                  } ${isSelected ? 'ring-2 ring-inset ring-slate-900 bg-amber-200/70' : ''} ${
-                    isLastMove && !isSelected ? 'bg-amber-300/40' : ''
+                    isLight ? 'bg-[#F7F3E9]' : 'bg-[#6B655B]'
+                  } ${isSelected ? 'ring-2 ring-inset ring-[#1F242B] bg-amber-200/80' : ''} ${
+                    isLastMove && !isSelected ? 'bg-amber-300/45' : ''
                   } ${isKingInCheck ? 'bg-rose-500/80' : ''}`}
                 >
                   {isLegalTarget && !cell && (
-                    <span className="w-3 h-3 rounded-full bg-slate-900/35" />
+                    <span className="w-3 h-3 rounded-full bg-[#1F242B]/35" />
                   )}
                   {isLegalTarget && cell && (
-                    <span className="absolute inset-1 rounded-full border-2 border-slate-900/55" />
+                    <span className="absolute inset-1 rounded-full border-2 border-[#1F242B]/55" />
                   )}
 
                   {cell && (
                     <span
                       className={`text-2xl sm:text-4xl leading-none ${
                         cell.color === 'w'
-                          ? 'text-white [text-shadow:0_1px_3px_rgba(11,13,18,0.9)]'
-                          : 'text-[#0B0D12] [text-shadow:0_1px_1px_rgba(255,255,255,0.25)]'
+                          ? 'text-white [text-shadow:0_1px_2px_rgba(11,13,18,0.85)]'
+                          : 'text-[#1F242B] [text-shadow:0_1px_1px_rgba(255,255,255,0.25)]'
                       }`}
                     >
                       {PIECE_SYMBOLS[`${cell.color}${cell.type}`]}
@@ -402,14 +395,14 @@ export default function ChessGame({
       </div>
 
       {/* Bottom Player + Captured */}
-      <div className="w-full rounded-2xl px-4 py-2.5 mt-2.5 glass-panel flex items-center justify-between">
+      <div className="w-full max-w-[420px] mx-auto rounded-2xl px-4 py-2 mt-2 bg-white/70 border border-black/15 shadow-sm flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span
             className={`w-3 h-3 rounded-full border ${
-              flipBoard ? 'bg-[#0B0D12] border-white/40' : 'bg-white border-slate-400'
+              flipBoard ? 'bg-[#1F242B] border-black/40' : 'bg-white border-slate-500'
             }`}
           />
-          <span className="text-xs font-bold text-white">
+          <span className="text-xs font-bold text-[#1F242B]">
             {flipBoard ? blackPlayer?.name : whitePlayer?.name}
           </span>
         </div>
@@ -421,23 +414,23 @@ export default function ChessGame({
       </div>
 
       {/* Clear Move History Panel Below Board */}
-      <div className="w-full max-w-[420px] mx-auto rounded-2xl p-3 mt-2.5 glass-panel">
-        <div className="flex items-center justify-between text-[11px] font-bold text-slate-300 mb-2">
+      <div className="w-full max-w-[420px] mx-auto rounded-2xl p-3 mt-2 bg-white/70 border border-black/15 shadow-sm">
+        <div className="flex items-center justify-between text-[11px] font-bold text-[#1F242B] mb-2">
           <span>Move History</span>
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-white" />
+              <span className="w-2 h-2 rounded-full bg-white border border-black/40" />
               {whitePlayer?.name}
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-slate-900 border border-white/40" />
+              <span className="w-2 h-2 rounded-full bg-[#1F242B]" />
               {blackPlayer?.name}
             </span>
           </div>
         </div>
 
         {!state.moveHistory || state.moveHistory.length === 0 ? (
-          <p className="text-[11px] text-slate-400 text-center py-1">No moves yet</p>
+          <p className="text-[11px] text-slate-500 text-center py-1">No moves yet</p>
         ) : (
           <div className="max-h-28 overflow-y-auto no-scrollbar space-y-1 text-xs font-mono">
             {Array.from({ length: Math.ceil(state.moveHistory.length / 2) }).map((_, turnIdx) => {
@@ -446,24 +439,24 @@ export default function ChessGame({
               return (
                 <div
                   key={turnIdx}
-                  className="grid grid-cols-[2rem_1fr_1fr] items-center gap-2 px-2 py-1 rounded-lg bg-white/[0.03]"
+                  className="grid grid-cols-[2rem_1fr_1fr] items-center gap-2 px-2 py-1 rounded-lg bg-black/[0.04]"
                 >
-                  <span className="text-slate-400">{turnIdx + 1}.</span>
-                  <span className="text-white font-semibold truncate">
-                    <span className="text-[10px] font-sans text-slate-400 mr-1">
+                  <span className="text-slate-500">{turnIdx + 1}.</span>
+                  <span className="text-[#1F242B] font-bold truncate">
+                    <span className="text-[10px] font-sans text-slate-500 mr-1">
                       {whitePlayer?.name}:
                     </span>
                     {whiteMove}
                   </span>
                   {blackMove ? (
-                    <span className="text-slate-200 font-semibold truncate">
-                      <span className="text-[10px] font-sans text-slate-400 mr-1">
+                    <span className="text-[#1F242B] font-bold truncate">
+                      <span className="text-[10px] font-sans text-slate-500 mr-1">
                         {blackPlayer?.name}:
                       </span>
                       {blackMove}
                     </span>
                   ) : (
-                    <span className="text-slate-600">—</span>
+                    <span className="text-slate-400">—</span>
                   )}
                 </div>
               );

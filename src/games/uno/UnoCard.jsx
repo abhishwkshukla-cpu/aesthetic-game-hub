@@ -57,7 +57,6 @@ function CenterGraphic({ card, colorHex }) {
     );
   }
 
-  // Number 0-9
   return (
     <span
       className="text-xl sm:text-2xl font-black tracking-tight select-none"
@@ -65,6 +64,39 @@ function CenterGraphic({ card, colorHex }) {
     >
       {card.value}
     </span>
+  );
+}
+
+export function UnoCardBack({ size = 'mini' }) {
+  const dimensions =
+    size === 'pile'
+      ? 'w-24 h-36 sm:w-28 sm:h-40 rounded-2xl p-1'
+      : 'w-9 h-14 sm:w-11 sm:h-16 rounded-lg p-[2px]';
+
+  const innerRadius = size === 'pile' ? 'rounded-[13px]' : 'rounded-[6px]';
+
+  return (
+    <div
+      className={`${dimensions} bg-white ring-1 ring-black/25 shadow-md shadow-black/20 select-none flex`}
+    >
+      <div
+        className={`w-full h-full ${innerRadius} bg-[#111827] flex items-center justify-center overflow-hidden`}
+      >
+        <div
+          className={`${
+            size === 'pile' ? 'w-16 h-10' : 'w-6 h-4 sm:w-7 sm:h-5'
+          } rounded-[50%] bg-[#ED1C24] -rotate-[24deg] flex items-center justify-center shadow`}
+        >
+          <span
+            className={`${
+              size === 'pile' ? 'text-xs' : 'text-[7px] sm:text-[8px]'
+            } font-black tracking-wider text-[#FFDE00] rotate-[24deg]`}
+          >
+            UNO
+          </span>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -81,26 +113,23 @@ export default function UnoCard({ card, size = 'hand' }) {
 
   return (
     <div
-      className={`${dimensions} rounded-2xl bg-white p-[3px] sm:p-1 shadow-xl select-none flex`}
+      className={`${dimensions} rounded-2xl bg-white p-[3px] sm:p-1 ring-1 ring-black/20 shadow-md shadow-black/20 select-none flex`}
     >
       <div
         className={`w-full h-full rounded-[13px] ${style.bg} relative flex items-center justify-center overflow-hidden`}
       >
-        {/* Top-left corner */}
         <span
           className={`absolute top-1 left-1.5 text-[10px] sm:text-xs font-black leading-none ${cornerTextColor}`}
         >
           {corner}
         </span>
 
-        {/* Tilted white center oval */}
-        <div className="w-[74%] h-[62%] bg-white rounded-[50%] -rotate-[26deg] flex items-center justify-center shadow-inner">
+        <div className="w-[74%] h-[62%] bg-white rounded-[50%] -rotate-[26deg] flex items-center justify-center shadow-inner ring-1 ring-black/10">
           <div className="rotate-[26deg] flex items-center justify-center">
             <CenterGraphic card={card} colorHex={style.hex} />
           </div>
         </div>
 
-        {/* Bottom-right corner */}
         <span
           className={`absolute bottom-1 right-1.5 text-[10px] sm:text-xs font-black leading-none rotate-180 ${cornerTextColor}`}
         >
