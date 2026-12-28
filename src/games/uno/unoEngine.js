@@ -201,8 +201,10 @@ export function applyUnoPlay(state, playerId, cardId, chosenColor = null) {
       actionMsg = `${currentPlayer.name} reversed direction`;
     }
   } else if (card.value === 'skip') {
+    const victimIdx = (state.currentTurn + nextDirection + playerCount) % playerCount;
+    const victim = state.players[victimIdx];
     step = 2;
-    actionMsg = `${currentPlayer.name} skipped next player`;
+    actionMsg = `${victim.name} was skipped!`;
   } else if (card.value === 'draw2') {
     const victimIdx = (state.currentTurn + nextDirection + playerCount) % playerCount;
     const victim = state.players[victimIdx];
@@ -212,7 +214,7 @@ export function applyUnoPlay(state, playerId, cardId, chosenColor = null) {
     nextDiscard = res.discardPile;
     if (victim.id === nextPendingUno) nextPendingUno = null;
     step = 2;
-    actionMsg = `${currentPlayer.name} hit ${victim.name} with +2!`;
+    actionMsg = `${victim.name} drew +2 & skipped`;
   } else if (card.value === 'wild4') {
     const victimIdx = (state.currentTurn + nextDirection + playerCount) % playerCount;
     const victim = state.players[victimIdx];
@@ -222,7 +224,7 @@ export function applyUnoPlay(state, playerId, cardId, chosenColor = null) {
     nextDiscard = res.discardPile;
     if (victim.id === nextPendingUno) nextPendingUno = null;
     step = 2;
-    actionMsg = `${currentPlayer.name} played Wild +4 (${COLOR_STYLES[nextColor].label}) on ${victim.name}!`;
+    actionMsg = `${victim.name} drew +4 & skipped • Color: ${COLOR_STYLES[nextColor].label}`;
   } else if (card.value === 'wild') {
     actionMsg = `${currentPlayer.name} chose ${COLOR_STYLES[nextColor].label}`;
   }

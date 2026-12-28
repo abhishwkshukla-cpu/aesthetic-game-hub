@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, RotateCcw, Sparkles, Crown, Undo2, Flag, ArrowUpDown } from 'lucide-react';
+import ChessPieceSvg from './ChessPieceSvg';
 
 const PIECE_SYMBOLS = {
   wp: '♙',
@@ -364,29 +365,19 @@ export default function ChessGame({
                   key={squareName}
                   onClick={() => handleSquareClick(squareName)}
                   className={`relative flex items-center justify-center select-none transition-colors ${
-                    isLight ? 'bg-[#F7F3E9]' : 'bg-[#6B655B]'
-                  } ${isSelected ? 'ring-2 ring-inset ring-[#1F242B] bg-amber-200/80' : ''} ${
-                    isLastMove && !isSelected ? 'bg-amber-300/45' : ''
+                    isLight ? 'bg-[#D1D5DB]' : 'bg-[#4B5563]'
+                  } ${isSelected ? 'ring-2 ring-inset ring-amber-400 bg-amber-300/60' : ''} ${
+                    isLastMove && !isSelected ? 'bg-amber-400/35' : ''
                   } ${isKingInCheck ? 'bg-rose-500/80' : ''}`}
                 >
                   {isLegalTarget && !cell && (
-                    <span className="w-3 h-3 rounded-full bg-[#1F242B]/35" />
+                    <span className="w-3 h-3 rounded-full bg-[#0F172A]/45" />
                   )}
                   {isLegalTarget && cell && (
-                    <span className="absolute inset-1 rounded-full border-2 border-[#1F242B]/55" />
+                    <span className="absolute inset-1 rounded-full border-2 border-[#0F172A]/65" />
                   )}
 
-                  {cell && (
-                    <span
-                      className={`text-2xl sm:text-4xl leading-none ${
-                        cell.color === 'w'
-                          ? 'text-white [text-shadow:0_1px_2px_rgba(11,13,18,0.85)]'
-                          : 'text-[#1F242B] [text-shadow:0_1px_1px_rgba(255,255,255,0.25)]'
-                      }`}
-                    >
-                      {PIECE_SYMBOLS[`${cell.color}${cell.type}`]}
-                    </span>
-                  )}
+                  {cell && <ChessPieceSvg color={cell.color} type={cell.type} />}
                 </button>
               );
             });

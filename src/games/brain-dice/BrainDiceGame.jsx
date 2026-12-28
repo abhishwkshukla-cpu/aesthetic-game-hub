@@ -2,16 +2,16 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, RotateCcw, Sparkles, Dices, Flame } from 'lucide-react';
 
-// Real Dice Pips (1-6) + Crisp Geometric Symbols (Zero flowers/nature icons)
+// Solid Off-White High-Contrast Dice Pips & Geometric SVGs
 const DICE_FACES = [
-  { id: 'pip-1', bg: 'bg-[#1E293B]', type: 'pips', count: 1 },
-  { id: 'pip-4', bg: 'bg-[#1E3A5F]', type: 'pips', count: 4 },
-  { id: 'pip-6', bg: 'bg-[#312E81]', type: 'pips', count: 6 },
-  { id: 'diamond', bg: 'bg-[#0F766E]', type: 'svg', shape: 'diamond' },
-  { id: 'star', bg: 'bg-[#B45309]', type: 'svg', shape: 'star' },
-  { id: 'crown', bg: 'bg-[#6D28D9]', type: 'svg', shape: 'crown' },
-  { id: 'bolt', bg: 'bg-[#BE123C]', type: 'svg', shape: 'bolt' },
-  { id: 'hexagon', bg: 'bg-[#0369A1]', type: 'svg', shape: 'hexagon' },
+  { id: 'pip-1', type: 'pips', count: 1 },
+  { id: 'pip-4', type: 'pips', count: 4 },
+  { id: 'pip-6', type: 'pips', count: 6 },
+  { id: 'diamond', type: 'svg', shape: 'diamond' },
+  { id: 'star', type: 'svg', shape: 'star' },
+  { id: 'crown', type: 'svg', shape: 'crown' },
+  { id: 'bolt', type: 'svg', shape: 'bolt' },
+  { id: 'hexagon', type: 'svg', shape: 'hexagon' },
 ];
 
 const PIP_LAYOUTS = {
@@ -31,11 +31,11 @@ function DiceSymbolSvg({ face }) {
   if (face.type === 'pips') {
     const positions = PIP_LAYOUTS[face.count] || PIP_LAYOUTS[1];
     return (
-      <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-white/95 relative shadow-inner">
+      <div className="w-full h-full relative">
         {positions.map((pos, idx) => (
           <span
             key={idx}
-            className={`absolute ${pos} w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-[#0B0D12]`}
+            className={`absolute ${pos} w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-[#0F172A]`}
           />
         ))}
       </div>
@@ -43,7 +43,7 @@ function DiceSymbolSvg({ face }) {
   }
 
   return (
-    <svg viewBox="0 0 36 36" className="w-8 h-8 sm:w-9 sm:h-9 text-white drop-shadow">
+    <svg viewBox="0 0 36 36" className="w-8 h-8 sm:w-9 sm:h-9 text-[#0F172A]">
       {face.shape === 'diamond' && (
         <polygon points="18,4 31,18 18,32 5,18" fill="currentColor" />
       )}
@@ -390,9 +390,9 @@ export default function BrainDiceGame({
               >
                 <div
                   style={{ backfaceVisibility: 'hidden' }}
-                  className="absolute inset-0 rounded-2xl border-2 border-[#1F242B]/25 bg-[#F7F3E9] flex items-center justify-center shadow-[0_5px_0_rgba(31,36,43,0.2)]"
+                  className="absolute inset-0 rounded-2xl border-2 border-slate-700 bg-[#2A2E35] flex items-center justify-center shadow-[0_5px_0_rgba(11,13,18,0.6)]"
                 >
-                  <span className="text-lg text-[#1F242B]/40 font-black">?</span>
+                  <span className="text-lg text-slate-400 font-black">?</span>
                 </div>
 
                 <div
@@ -400,8 +400,8 @@ export default function BrainDiceGame({
                     backfaceVisibility: 'hidden',
                     transform: 'rotateY(180deg)',
                   }}
-                  className={`absolute inset-0 rounded-2xl ${tile.bg} border-2 border-[#1F242B]/30 flex items-center justify-center shadow-[0_5px_0_rgba(31,36,43,0.25)] ${
-                    tile.matched ? 'opacity-65 ring-2 ring-emerald-600' : ''
+                  className={`absolute inset-0 rounded-2xl bg-[#F1F5F9] border-2 border-slate-800 flex items-center justify-center shadow-[0_5px_0_rgba(15,23,42,0.45)] ${
+                    tile.matched ? 'opacity-70 ring-2 ring-emerald-500' : ''
                   }`}
                 >
                   <DiceSymbolSvg face={tile} />
