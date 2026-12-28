@@ -66,7 +66,11 @@ create policy "Public game_states access"
   using (true)
   with check (true);
 
--- 6. Enable Supabase Realtime on all 3 tables
+-- 6. Grant table permissions to anon & authenticated roles
+grant usage on schema public to anon, authenticated;
+grant all on table public.rooms, public.room_players, public.game_states to anon, authenticated;
+
+-- 7. Enable Supabase Realtime on all 3 tables
 alter publication supabase_realtime add table public.rooms;
 alter publication supabase_realtime add table public.room_players;
 alter publication supabase_realtime add table public.game_states;
