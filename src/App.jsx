@@ -123,10 +123,11 @@ function AppShell() {
     selectedMode === 'online' ? online.room?.game_type : botGame?.gameId;
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-hidden">
+    <div className="relative min-h-screen w-full overflow-x-hidden isolate">
       <DynamicBackground showSceneCharacters={screen === 'landing'} />
       <FloatingControls />
 
+      <div className="relative z-10">
       {screen === 'landing' && (
         <LandingPage
           playerName={playerName}
@@ -195,6 +196,7 @@ function AppShell() {
           onExit={handleExitGame}
         />
       )}
+      </div>
     </div>
   );
 }

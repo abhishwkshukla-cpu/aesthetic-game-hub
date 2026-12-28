@@ -26,7 +26,7 @@ export default function DynamicBackground({ showSceneCharacters = true }) {
   }, []);
 
   return (
-    <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none select-none bg-gradient-to-b from-[#06080D] via-[#0B0D12] to-[#111520]">
+    <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none select-none bg-gradient-to-b from-[#06080D] via-[#0B0D12] to-[#111520]">
       {/* Subtle atmospheric moonlit haze */}
       <div className="absolute -top-24 right-1/4 w-[32rem] h-[32rem] rounded-full bg-slate-400/[0.04] blur-3xl" />
 
