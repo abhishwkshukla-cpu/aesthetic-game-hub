@@ -25,6 +25,7 @@ export function createInitialChessState(playersList) {
   return {
     fen: chess.fen(),
     fenHistory: [chess.fen()],
+    moveHistory: [],
     players: playersList, // [White, Black]
     lastMove: null,
     winner: null, // 'w' | 'b' | 'draw' | null
@@ -186,6 +187,7 @@ export default function ChessGame({
     }
 
     const nextHistory = [...(state.fenHistory || [state.fen]), nextChess.fen()];
+    const nextMoves = [...(state.moveHistory || []), result.san];
 
     setSelectedSquare(null);
     setPendingPromotion(null);
@@ -193,6 +195,7 @@ export default function ChessGame({
       ...state,
       fen: nextChess.fen(),
       fenHistory: nextHistory,
+      moveHistory: nextMoves,
       lastMove: { from, to },
       winner,
       statusText,
@@ -227,6 +230,7 @@ export default function ChessGame({
     if (hist.length < 2) return;
     const stepsBack = turn === 'w' && hist.length >= 3 ? 2 : 1;
     const nextHistory = hist.slice(0, hist.length - stepsBack);
+    const nextMoves = (state.moveHistory || []).slice(0, Math.max(0, (state.moveHistory?.length || 0) - stepsBack));
     const prevFen = nextHistory[nextHistory.length - 1];
 
     setSelectedSquare(null);
@@ -235,6 +239,7 @@ export default function ChessGame({
       ...state,
       fen: prevFen,
       fenHistory: nextHistory,
+      moveHistory: nextMoves,
       lastMove: null,
       winner: null,
       statusText: `${whitePlayer.name} (White) to move`,
@@ -414,6 +419,19 @@ export default function ChessGame({
           ))}
         </div>
       </div>
+
+      {/* Move History Strip */}
+      {state.moveHistory && state.moveHistory.length > 0 && (
+        <div className="w-full rounded-2xl px-4 py-2 mt-2 glass-panel flex items-center gap-2 overflow-x-auto no-scrollbar text-[11px] font-mono text-slate-300">
+          <span className="text-slate-400 font-sans font-semibold shrink-0">Moves:</span>
+          {state.moveHistory.map((san, idx) => (
+            <span key={idx} className="shrink-0">
+              {idx % 2 === 0 ? `${Math.floor(idx / 2) + 1}. ` : ''}
+              <span className="text-white">{san}</span>
+            </span>
+          ))}
+        </div>
+      )}
 
       {/* Promotion Picker Modal */}
       <AnimatePresence>
