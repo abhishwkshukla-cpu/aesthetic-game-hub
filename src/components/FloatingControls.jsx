@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { useAudio } from '../contexts/AudioContext';
 
+const CATEGORIES = ['All', 'Trending', 'Rap', 'Old Songs'];
+
 function formatTime(sec) {
   if (!sec || !Number.isFinite(sec)) return '0:00';
   const m = Math.floor(sec / 60);
@@ -20,44 +22,46 @@ function formatTime(sec) {
   return `${m}:${s < 10 ? '0' : ''}${s}`;
 }
 
-export default function FloatingControls({ isLightPaper = false }) {
+export default function FloatingControls({ visible = false }) {
   const {
     tracks,
+    allTracksCount,
     currentTrack,
-    trackIndex,
+    selectedCategory,
+    setSelectedCategory,
     loadingTracks,
     isPlaying,
     currentTime,
     duration,
     volume,
     setVolume,
-    musicDisabled,
+    musicEnabled,
     togglePlay,
     selectTrack,
     nextTrack,
     prevTrack,
     seekTo,
-    stopAndDisable,
+    toggleMusicEnabled,
   } = useAudio();
 
   const [open, setOpen] = useState(false);
-  const hasSongs = tracks.length > 0;
+
+  // Only visible during active gameplay
+  if (!visible) return null;
+
+  const hasSongs = allTracksCount > 0;
 
   return (
     <>
       <div className="fixed top-3 right-3 sm:top-4 sm:right-4 z-50">
         <button
           onClick={() => setOpen((v) => !v)}
-          aria-label="Audio and Settings"
-          className={`relative p-2.5 rounded-full backdrop-blur-md border shadow-md transition active:scale-95 ${
-            isLightPaper
-              ? 'bg-white/75 border-black/15 text-[#1F242B] hover:bg-white'
-              : 'glass-panel hover:bg-white/10 text-white'
-          }`}
+          aria-label="Music Settings"
+          className="relative p-2.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[#F1F5F9] hover:bg-white/15 transition active:scale-95"
         >
           <Settings className="w-4 h-4 sm:w-5 sm:h-5" />
-          {isPlaying && !musicDisabled && hasSongs && (
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+          {isPlaying && musicEnabled && hasSongs && (
+            <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
           )}
         </button>
       </div>
@@ -70,7 +74,7 @@ export default function FloatingControls({ isLightPaper = false }) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setOpen(false)}
-              className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs"
+              className="fixed inset-0 z-50 bg-black/45 backdrop-blur-xs"
             />
 
             <motion.div
@@ -78,9 +82,9 @@ export default function FloatingControls({ isLightPaper = false }) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -12, scale: 0.96 }}
               transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-              className="fixed top-16 right-3 sm:right-4 z-50 w-[calc(100vw-1.5rem)] max-w-xs rounded-3xl p-5 glass-panel"
+              className="fixed top-16 right-3 sm:right-4 z-50 w-[calc(100vw-1.5rem)] max-w-xs rounded-3xl p-5 bg-[#1C1F24]/95 backdrop-blur-xl border border-white/15 shadow-2xl text-[#F1F5F9]"
             >
-              <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center justify-between mb-3.5">
                 <div className="flex items-center gap-2.5">
                   <div className="p-2 rounded-xl bg-white/10 text-white">
                     <Music className="w-4 h-4" />
@@ -106,22 +110,47 @@ export default function FloatingControls({ isLightPaper = false }) {
                 </div>
               ) : (
                 <>
-                  <div className="rounded-2xl p-3.5 mb-3 bg-white/[0.04] border border-white/10">
-                    <p className="text-xs font-semibold text-white truncate">
-                      {musicDisabled ? 'Audio Muted' : currentTrack?.name}
-                    </p>
-                    <p className="text-[10px] text-slate-400 mt-0.5">
-                      {trackIndex + 1} / {tracks.length}
-                    </p>
+                  {/* Current Song Name + Category Badge */}
+                  <div className="rounded-2xl p-3.5 mb-3 bg-white/[0.05] border border-white/10">
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <p className="text-xs font-bold text-white truncate">
+                        {!musicEnabled
+                          ? 'Music OFF'
+                          : currentTrack?.name || 'Select a track'}
+                      </p>
+                      {currentTrack?.category && musicEnabled && (
+                        <span className="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/15 text-slate-200">
+                          {currentTrack.category}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
+                  {/* Category Filter Tabs */}
+                  <div className="flex items-center gap-1 mb-3 overflow-x-auto no-scrollbar">
+                    {CATEGORIES.map((cat) => (
+                      <button
+                        key={cat}
+                        onClick={() => setSelectedCategory(cat)}
+                        className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold transition ${
+                          selectedCategory === cat
+                            ? 'bg-white text-[#1C1F24]'
+                            : 'bg-white/10 text-slate-300 hover:bg-white/15'
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Progress / Seek Bar */}
                   <div className="mb-3">
                     <input
                       type="range"
                       min="0"
                       max={duration || 0}
                       step="0.5"
-                      disabled={musicDisabled || !duration}
+                      disabled={!musicEnabled || !duration}
                       value={currentTime}
                       onChange={(e) => seekTo(parseFloat(e.target.value))}
                       className="w-full accent-white cursor-pointer disabled:opacity-40"
@@ -133,23 +162,23 @@ export default function FloatingControls({ isLightPaper = false }) {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-center gap-4 mb-4">
+                  {/* Previous / Play-Pause / Next */}
+                  <div className="flex items-center justify-center gap-4 mb-3.5">
                     <button
                       onClick={prevTrack}
-                      disabled={musicDisabled}
+                      disabled={!musicEnabled}
                       className="p-2 rounded-full hover:bg-white/10 disabled:opacity-35 transition active:scale-90 text-white"
-                      aria-label="Previous track"
+                      aria-label="Previous Track"
                     >
                       <SkipBack className="w-4 h-4" />
                     </button>
 
                     <button
                       onClick={togglePlay}
-                      disabled={musicDisabled}
-                      className="p-3 rounded-full bg-white text-[#0B0D12] shadow-lg disabled:opacity-40 transition active:scale-95"
+                      className="p-3 rounded-full bg-white text-[#1C1F24] shadow-lg transition active:scale-95"
                       aria-label={isPlaying ? 'Pause' : 'Play'}
                     >
-                      {isPlaying ? (
+                      {isPlaying && musicEnabled ? (
                         <Pause className="w-4 h-4" />
                       ) : (
                         <Play className="w-4 h-4 ml-0.5" />
@@ -158,34 +187,42 @@ export default function FloatingControls({ isLightPaper = false }) {
 
                     <button
                       onClick={nextTrack}
-                      disabled={musicDisabled}
+                      disabled={!musicEnabled}
                       className="p-2 rounded-full hover:bg-white/10 disabled:opacity-35 transition active:scale-90 text-white"
-                      aria-label="Next track"
+                      aria-label="Next Track"
                     >
                       <SkipForward className="w-4 h-4" />
                     </button>
                   </div>
 
-                  <div className="max-h-28 overflow-y-auto no-scrollbar space-y-1 mb-4">
-                    {tracks.map((t, idx) => (
-                      <button
-                        key={t.id}
-                        onClick={() => selectTrack(idx)}
-                        className={`w-full text-left px-3 py-1.5 rounded-xl text-xs truncate transition ${
-                          idx === trackIndex
-                            ? 'bg-white/15 text-white font-semibold'
-                            : 'text-slate-400 hover:bg-white/5'
-                        }`}
-                      >
-                        {idx + 1}. {t.name}
-                      </button>
-                    ))}
+                  {/* Track List */}
+                  <div className="max-h-28 overflow-y-auto no-scrollbar space-y-1 mb-3.5">
+                    {tracks.length === 0 ? (
+                      <p className="text-[11px] text-slate-400 text-center py-2">
+                        No songs in {selectedCategory}
+                      </p>
+                    ) : (
+                      tracks.map((t, idx) => (
+                        <button
+                          key={t.id}
+                          onClick={() => selectTrack(t)}
+                          className={`w-full text-left px-3 py-1.5 rounded-xl text-xs truncate transition ${
+                            currentTrack?.url === t.url
+                              ? 'bg-white/15 text-white font-semibold'
+                              : 'text-slate-400 hover:bg-white/5'
+                          }`}
+                        >
+                          {idx + 1}. {t.name}
+                        </button>
+                      ))
+                    )}
                   </div>
                 </>
               )}
 
-              <div className="flex items-center gap-3 mb-4">
-                {volume === 0 || musicDisabled ? (
+              {/* Volume Slider */}
+              <div className="flex items-center gap-3 mb-3.5">
+                {volume === 0 || !musicEnabled ? (
                   <VolumeX className="w-4 h-4 text-slate-400 shrink-0" />
                 ) : (
                   <Volume2 className="w-4 h-4 text-slate-300 shrink-0" />
@@ -195,7 +232,7 @@ export default function FloatingControls({ isLightPaper = false }) {
                   min="0"
                   max="1"
                   step="0.02"
-                  disabled={musicDisabled}
+                  disabled={!musicEnabled}
                   value={volume}
                   onChange={(e) => setVolume(parseFloat(e.target.value))}
                   className="w-full accent-white cursor-pointer disabled:opacity-40"
@@ -206,17 +243,18 @@ export default function FloatingControls({ isLightPaper = false }) {
                 </span>
               </div>
 
+              {/* Music OFF (Mute All) Toggle */}
               <button
-                onClick={stopAndDisable}
+                onClick={toggleMusicEnabled}
                 className={`w-full py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-between transition ${
-                  musicDisabled
-                    ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
-                    : 'bg-white/10 text-slate-200 border border-white/10 hover:bg-white/15'
+                  !musicEnabled
+                    ? 'bg-rose-500/20 text-rose-200 border border-rose-500/35'
+                    : 'bg-white/10 text-slate-200 border border-white/15 hover:bg-white/15'
                 }`}
               >
-                <span>{musicDisabled ? 'Unmute Music' : 'Mute Music'}</span>
+                <span>{musicEnabled ? 'Music OFF (Mute All)' : 'Music ON'}</span>
                 <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md bg-black/30">
-                  {musicDisabled ? 'OFF' : 'ON'}
+                  {musicEnabled ? 'ON' : 'OFF'}
                 </span>
               </button>
             </motion.div>

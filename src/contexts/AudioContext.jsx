@@ -1,32 +1,37 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 
 const AudioContext = createContext(null);
 
+const BUCKET_NAME = 'Songs';
+const FOLDERS = ['Trending', 'Rap song', 'Old Songs'];
+const AUDIO_EXT_RE = /\.(mp3|wav|ogg|m4a|aac|flac|webm)$/i;
+
 const STORAGE_KEYS = {
   DISABLED: 'aetherplay_music_disabled',
   VOLUME: 'aetherplay_music_volume',
-  TRACK_INDEX: 'aetherplay_music_track_index',
 };
-
-const AUDIO_EXT_RE = /\.(mp3|wav|ogg|m4a|aac|flac|webm)$/i;
 
 function formatTrackName(filename) {
   return filename
     .replace(/\.[^/.]+$/, '')
     .replace(/[-_]+/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
-export function AudioProvider({ children }) {
+export function AudioProvider({ children, isGameplay = false, onlineRoomCode = null }) {
   const audioRef = useRef(null);
+  const unlockedRef = useRef(false);
+  const channelRef = useRef(null);
 
   const [tracks, setTracks] = useState([]);
   const [loadingTracks, setLoadingTracks] = useState(false);
   const [isOffline, setIsOffline] = useState(() => !navigator.onLine);
+  const [selectedCategory, setSelectedCategory] = useState('All');
 
-  const [musicDisabled, setMusicDisabled] = useState(() => {
-    return localStorage.getItem(STORAGE_KEYS.DISABLED) === 'true';
+  const [musicEnabled, setMusicEnabled] = useState(() => {
+    return localStorage.getItem(STORAGE_KEYS.DISABLED) !== 'true';
   });
 
   const [volume, setVolume] = useState(() => {
@@ -34,11 +39,7 @@ export function AudioProvider({ children }) {
     return Number.isFinite(saved) ? Math.min(1, Math.max(0, saved)) : 0.45;
   });
 
-  const [trackIndex, setTrackIndex] = useState(() => {
-    const saved = parseInt(localStorage.getItem(STORAGE_KEYS.TRACK_INDEX), 10);
-    return Number.isFinite(saved) && saved >= 0 ? saved : 0;
-  });
-
+  const [currentTrack, setCurrentTrack] = useState(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -55,11 +56,93 @@ export function AudioProvider({ children }) {
     };
   }, []);
 
-  // Fetch songs from Supabase Storage bucket 'songs'
+  // Single persistent <audio> element at app level
+  useEffect(() => {
+    const audio = new Audio();
+    audio.preload = 'auto';
+    audio.crossOrigin = 'anonymous';
+    audio.volume = volume;
+    audioRef.current = audio;
+
+    const handleTimeUpdate = () => setCurrentTime(audio.currentTime || 0);
+    const handleLoadedMetadata = () => setDuration(audio.duration || 0);
+    const handleError = () => setIsPlaying(false);
+
+    audio.addEventListener('timeupdate', handleTimeUpdate);
+    audio.addEventListener('loadedmetadata', handleLoadedMetadata);
+    audio.addEventListener('error', handleError);
+
+    return () => {
+      audio.pause();
+      audio.removeEventListener('timeupdate', handleTimeUpdate);
+      audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
+      audio.removeEventListener('error', handleError);
+    };
+  }, []);
+
+  // Silent one-time autoplay unlock on first user interaction (zero permission popups)
+  useEffect(() => {
+    const unlock = () => {
+      if (unlockedRef.current) return;
+      unlockedRef.current = true;
+
+      const audio = audioRef.current;
+      if (audio) {
+        const prevVol = audio.volume;
+        audio.muted = true;
+        const p = audio.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            audio.pause();
+            audio.muted = false;
+            audio.volume = prevVol;
+          }).catch(() => {
+            audio.muted = false;
+            audio.volume = prevVol;
+          });
+        } else {
+          audio.muted = false;
+        }
+      }
+
+      try {
+        const WebAudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (WebAudioCtx) {
+          const ctx = new WebAudioCtx();
+          if (ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+        }
+      } catch {
+        // ignore
+      }
+    };
+
+    document.addEventListener('pointerdown', unlock, { once: true, passive: true });
+    document.addEventListener('click', unlock, { once: true, passive: true });
+    document.addEventListener('touchstart', unlock, { once: true, passive: true });
+
+    return () => {
+      document.removeEventListener('pointerdown', unlock);
+      document.removeEventListener('click', unlock);
+      document.removeEventListener('touchstart', unlock);
+    };
+  }, []);
+
+  // Stop all audio when leaving active gameplay
+  useEffect(() => {
+    if (!isGameplay && audioRef.current) {
+      audioRef.current.pause();
+      setIsPlaying(false);
+    }
+  }, [isGameplay]);
+
+  // Fetch tracks from public Supabase Storage bucket 'Songs' -> Trending, Rap song, Old Songs
   useEffect(() => {
     let cancelled = false;
 
-    async function loadSongs() {
+    async function loadAllFolders() {
+      if (!isGameplay) return;
       if (!navigator.onLine || !isSupabaseConfigured || !supabase) {
         setTracks([]);
         return;
@@ -67,33 +150,40 @@ export function AudioProvider({ children }) {
 
       setLoadingTracks(true);
       try {
-        const { data, error } = await supabase.storage.from('songs').list('', {
-          limit: 100,
-          sortBy: { column: 'name', order: 'asc' },
-        });
+        const results = await Promise.all(
+          FOLDERS.map(async (folder) => {
+            const { data, error } = await supabase.storage.from(BUCKET_NAME).list(folder, {
+              limit: 100,
+              sortBy: { column: 'name', order: 'asc' },
+            });
+            if (error || !data) return [];
 
-        if (error || !data || cancelled) {
-          setTracks([]);
-          return;
-        }
-
-        const audioFiles = data.filter(
-          (item) => item.name && AUDIO_EXT_RE.test(item.name) && item.id !== null
+            return data
+              .filter(
+                (item) =>
+                  item.name &&
+                  item.name !== '.emptyFolderPlaceholder' &&
+                  AUDIO_EXT_RE.test(item.name) &&
+                  item.id !== null
+              )
+              .map((file) => {
+                const { data: pub } = supabase.storage
+                  .from(BUCKET_NAME)
+                  .getPublicUrl(`${folder}/${file.name}`);
+                return {
+                  id: `${folder}/${file.name}`,
+                  name: formatTrackName(file.name),
+                  category: folder,
+                  url: pub.publicUrl,
+                };
+              });
+          })
         );
 
-        const resolved = audioFiles.map((file) => {
-          const { data: pub } = supabase.storage.from('songs').getPublicUrl(file.name);
-          return {
-            id: file.id || file.name,
-            name: formatTrackName(file.name),
-            filename: file.name,
-            url: pub.publicUrl,
-          };
-        });
-
+        const merged = results.flat();
         if (!cancelled) {
-          setTracks(resolved);
-          setTrackIndex((prev) => (prev < resolved.length ? prev : 0));
+          setTracks(merged);
+          setCurrentTrack((prev) => prev || merged[0] || null);
         }
       } catch {
         if (!cancelled) setTracks([]);
@@ -102,40 +192,13 @@ export function AudioProvider({ children }) {
       }
     }
 
-    loadSongs();
+    loadAllFolders();
     return () => {
       cancelled = true;
     };
-  }, [isOffline]);
+  }, [isGameplay, isOffline]);
 
-  // Initialize Audio element
-  useEffect(() => {
-    const audio = new Audio();
-    audio.preload = 'metadata';
-    audio.volume = volume;
-    audioRef.current = audio;
-
-    const handleTimeUpdate = () => setCurrentTime(audio.currentTime || 0);
-    const handleLoadedMetadata = () => setDuration(audio.duration || 0);
-    const handleEnded = () => {
-      setTrackIndex((prev) => (tracks.length > 0 ? (prev + 1) % tracks.length : 0));
-    };
-    const handleError = () => setIsPlaying(false);
-
-    audio.addEventListener('timeupdate', handleTimeUpdate);
-    audio.addEventListener('loadedmetadata', handleLoadedMetadata);
-    audio.addEventListener('ended', handleEnded);
-    audio.addEventListener('error', handleError);
-
-    return () => {
-      audio.pause();
-      audio.removeEventListener('timeupdate', handleTimeUpdate);
-      audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
-      audio.removeEventListener('ended', handleEnded);
-      audio.removeEventListener('error', handleError);
-    };
-  }, [tracks.length]);
-
+  // Sync volume
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.volume = volume;
@@ -143,79 +206,173 @@ export function AudioProvider({ children }) {
     localStorage.setItem(STORAGE_KEYS.VOLUME, String(volume));
   }, [volume]);
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.TRACK_INDEX, String(trackIndex));
-    const audio = audioRef.current;
-    if (!audio || tracks.length === 0) return;
+  // Broadcast helper for multiplayer rooms
+  const broadcastMusicState = useCallback(
+    (payload) => {
+      if (!onlineRoomCode || !channelRef.current) return;
+      channelRef.current.send({
+        type: 'broadcast',
+        event: 'music_sync',
+        payload: {
+          ...payload,
+          updated_at: Date.now(),
+        },
+      });
+    },
+    [onlineRoomCode]
+  );
 
-    const current = tracks[trackIndex];
-    if (current && audio.src !== current.url) {
-      audio.src = current.url;
-      setCurrentTime(0);
-      setDuration(0);
-      if (isPlaying && !musicDisabled) {
-        audio.play().catch(() => setIsPlaying(false));
+  // Subscribe to Supabase Realtime broadcast channel for room music sync
+  useEffect(() => {
+    if (!supabase || !onlineRoomCode || !isGameplay) {
+      channelRef.current = null;
+      return;
+    }
+
+    const channel = supabase.channel(`room-music-${onlineRoomCode}`, {
+      config: { broadcast: { self: false } },
+    });
+
+    channel
+      .on('broadcast', { event: 'music_sync' }, ({ payload }) => {
+        if (!payload) return;
+        const audio = audioRef.current;
+
+        setMusicEnabled(payload.music_enabled);
+        localStorage.setItem(STORAGE_KEYS.DISABLED, String(!payload.music_enabled));
+
+        if (!payload.music_enabled) {
+          if (audio) audio.pause();
+          setIsPlaying(false);
+          return;
+        }
+
+        if (payload.track_url) {
+          const matched = {
+            id: payload.track_url,
+            name: payload.track_name || 'Unknown Track',
+            category: payload.category || 'Trending',
+            url: payload.track_url,
+          };
+          setCurrentTrack(matched);
+
+          if (audio && audio.src !== payload.track_url) {
+            audio.src = payload.track_url;
+          }
+        }
+
+        if (payload.is_playing) {
+          setIsPlaying(true);
+          if (audio) {
+            audio.play().catch(() => setIsPlaying(false));
+          }
+        } else {
+          setIsPlaying(false);
+          if (audio) audio.pause();
+        }
+      })
+      .subscribe();
+
+    channelRef.current = channel;
+
+    return () => {
+      supabase.removeChannel(channel);
+      channelRef.current = null;
+    };
+  }, [onlineRoomCode, isGameplay]);
+
+  const filteredTracks =
+    selectedCategory === 'All'
+      ? tracks
+      : tracks.filter((t) =>
+          selectedCategory === 'Rap'
+            ? t.category === 'Rap song'
+            : t.category === selectedCategory
+        );
+
+  const playTrackObj = useCallback(
+    async (track, shouldBroadcast = true) => {
+      if (!track || !audioRef.current) return;
+      const audio = audioRef.current;
+
+      setMusicEnabled(true);
+      localStorage.setItem(STORAGE_KEYS.DISABLED, 'false');
+      setCurrentTrack(track);
+
+      if (audio.src !== track.url) {
+        audio.src = track.url;
+        setCurrentTime(0);
+        setDuration(0);
       }
-    }
-  }, [trackIndex, tracks]);
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEYS.DISABLED, String(musicDisabled));
-    if (musicDisabled && audioRef.current) {
-      audioRef.current.pause();
-      setIsPlaying(false);
-    }
-  }, [musicDisabled]);
-
-  const currentTrack = tracks[trackIndex] || null;
-
-  const togglePlay = async () => {
-    if (!currentTrack) return;
-    if (musicDisabled) setMusicDisabled(false);
-
-    const audio = audioRef.current;
-    if (!audio) return;
-
-    if (!audio.src) audio.src = currentTrack.url;
-
-    if (isPlaying) {
-      audio.pause();
-      setIsPlaying(false);
-    } else {
       try {
         await audio.play();
         setIsPlaying(true);
+        if (shouldBroadcast) {
+          broadcastMusicState({
+            music_enabled: true,
+            is_playing: true,
+            track_url: track.url,
+            track_name: track.name,
+            category: track.category,
+          });
+        }
       } catch {
         setIsPlaying(false);
       }
-    }
-  };
+    },
+    [broadcastMusicState]
+  );
 
-  const selectTrack = async (index) => {
-    if (index < 0 || index >= tracks.length) return;
-    if (musicDisabled) setMusicDisabled(false);
-    setTrackIndex(index);
-    setIsPlaying(true);
+  const togglePlay = async () => {
+    const targetTrack = currentTrack || filteredTracks[0] || tracks[0];
+    if (!targetTrack || !audioRef.current) return;
+
+    if (!musicEnabled) {
+      await playTrackObj(targetTrack, true);
+      return;
+    }
+
     const audio = audioRef.current;
-    if (audio) {
-      audio.src = tracks[index].url;
-      try {
-        await audio.play();
-      } catch {
-        setIsPlaying(false);
-      }
+    if (isPlaying) {
+      audio.pause();
+      setIsPlaying(false);
+      broadcastMusicState({
+        music_enabled: true,
+        is_playing: false,
+        track_url: targetTrack.url,
+        track_name: targetTrack.name,
+        category: targetTrack.category,
+      });
+    } else {
+      await playTrackObj(targetTrack, true);
     }
   };
 
   const nextTrack = () => {
-    if (tracks.length === 0) return;
-    setTrackIndex((prev) => (prev + 1) % tracks.length);
+    const list = filteredTracks.length > 0 ? filteredTracks : tracks;
+    if (list.length === 0) return;
+    const idx = list.findIndex((t) => t.url === currentTrack?.url);
+    const next = list[(idx + 1) % list.length];
+    playTrackObj(next, true);
   };
 
   const prevTrack = () => {
-    if (tracks.length === 0) return;
-    setTrackIndex((prev) => (prev - 1 + tracks.length) % tracks.length);
+    const list = filteredTracks.length > 0 ? filteredTracks : tracks;
+    if (list.length === 0) return;
+    const idx = list.findIndex((t) => t.url === currentTrack?.url);
+    const prev = list[(idx - 1 + list.length) % list.length];
+    playTrackObj(prev, true);
   };
+
+  // Auto-advance on track end
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    const onEnded = () => nextTrack();
+    audio.addEventListener('ended', onEnded);
+    return () => audio.removeEventListener('ended', onEnded);
+  });
 
   const seekTo = (timeSec) => {
     if (!audioRef.current || !Number.isFinite(timeSec)) return;
@@ -223,16 +380,42 @@ export function AudioProvider({ children }) {
     setCurrentTime(timeSec);
   };
 
-  const stopAndDisable = () => {
-    setMusicDisabled((prev) => !prev);
+  const toggleMusicEnabled = () => {
+    const nextEnabled = !musicEnabled;
+    setMusicEnabled(nextEnabled);
+    localStorage.setItem(STORAGE_KEYS.DISABLED, String(!nextEnabled));
+
+    if (!nextEnabled) {
+      if (audioRef.current) audioRef.current.pause();
+      setIsPlaying(false);
+      broadcastMusicState({
+        music_enabled: false,
+        is_playing: false,
+        track_url: currentTrack?.url || '',
+        track_name: currentTrack?.name || '',
+        category: currentTrack?.category || 'Trending',
+      });
+    } else if (currentTrack) {
+      playTrackObj(currentTrack, true);
+    } else {
+      broadcastMusicState({
+        music_enabled: true,
+        is_playing: false,
+        track_url: '',
+        track_name: '',
+        category: 'Trending',
+      });
+    }
   };
 
   return (
     <AudioContext.Provider
       value={{
-        tracks,
+        tracks: filteredTracks,
+        allTracksCount: tracks.length,
         currentTrack,
-        trackIndex,
+        selectedCategory,
+        setSelectedCategory,
         loadingTracks,
         isOffline,
         isPlaying,
@@ -240,13 +423,13 @@ export function AudioProvider({ children }) {
         duration,
         volume,
         setVolume,
-        musicDisabled,
+        musicEnabled,
         togglePlay,
-        selectTrack,
+        selectTrack: (track) => playTrackObj(track, true),
         nextTrack,
         prevTrack,
         seekTo,
-        stopAndDisable,
+        toggleMusicEnabled,
       }}
     >
       {children}
