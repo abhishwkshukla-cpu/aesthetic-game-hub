@@ -4,7 +4,7 @@ import { Globe, Bot, Wifi, WifiOff } from 'lucide-react';
 
 export default function LandingPage({ playerName, onPlayerNameChange, onSelectMode, isOnline }) {
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-start px-4 pt-10 sm:pt-14 pb-56">
+    <div className="min-h-screen w-full flex flex-col items-center justify-center px-4 pb-44 sm:pb-48 pt-16">
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}

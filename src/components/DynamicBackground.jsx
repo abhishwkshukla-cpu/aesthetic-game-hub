@@ -120,8 +120,8 @@ export default function DynamicBackground({ showSceneCharacters = true }) {
       {/* Full-Screen /landing-bg.jpg Background */}
       <img
         src="/landing-bg.jpg"
-        alt="Starry night meadow"
-        className="w-full h-full object-cover object-center fixed inset-0"
+        alt="Starry night sky"
+        className="w-full h-full object-cover object-[center_82%] fixed inset-0"
       />
 
       {/* Subtle top-sky readability scrim */}
@@ -178,9 +178,9 @@ export default function DynamicBackground({ showSceneCharacters = true }) {
         </svg>
       </div>
 
-      {/* Swaying Wildflower Foreground Overlay (Bottom Edge) */}
+      {/* Swaying Grass Overlay (Very Bottom Edge) */}
       {showSceneCharacters && (
-        <div className="absolute bottom-0 inset-x-0 h-28 sm:h-32">
+        <div className="absolute bottom-0 inset-x-0 h-16 sm:h-20">
           <svg
             viewBox="0 0 1440 120"
             preserveAspectRatio="none"
@@ -194,22 +194,11 @@ export default function DynamicBackground({ showSceneCharacters = true }) {
                 } ${120 - b.height} Q${b.x + b.lean * 0.2} ${120 - b.height * 0.5} ${
                   b.x + 2.5
                 } 120 Z`}
-                fill="#1D3826"
-                opacity="0.72"
+                fill="#0D1F17"
+                opacity="0.78"
                 className={b.alt ? 'animate-grass-wave' : 'animate-grass-wave-alt'}
                 style={{ animationDelay: b.delay }}
               />
-            ))}
-
-            {wildflowers.map((f) => (
-              <g
-                key={f.id}
-                className="animate-flower-pulse"
-                style={{ animationDelay: f.delay }}
-              >
-                <circle cx={f.x} cy={f.y} r={f.r * 3.4} fill={f.color} opacity="0.28" />
-                <circle cx={f.x} cy={f.y} r={f.r} fill={f.color} />
-              </g>
             ))}
           </svg>
         </div>
