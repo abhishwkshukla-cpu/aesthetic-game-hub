@@ -347,8 +347,8 @@ export default function ChessGame({
         </div>
       </div>
 
-      {/* Matte Chess Board */}
-      <div className="w-full max-w-[440px] aspect-square rounded-2xl p-2 glass-panel shadow-2xl">
+      {/* Matte Chess Board (Strictly Square & Mobile-First) */}
+      <div className="w-full max-w-[420px] mx-auto aspect-square rounded-2xl p-1.5 sm:p-2 glass-panel shadow-2xl">
         <div className="w-full h-full grid grid-cols-8 grid-rows-8 rounded-xl overflow-hidden border border-white/10">
           {rows.map((row, rIdx) => {
             const actualRow = flipBoard ? rIdx + 1 : 8 - rIdx;
@@ -420,18 +420,57 @@ export default function ChessGame({
         </div>
       </div>
 
-      {/* Move History Strip */}
-      {state.moveHistory && state.moveHistory.length > 0 && (
-        <div className="w-full rounded-2xl px-4 py-2 mt-2 glass-panel flex items-center gap-2 overflow-x-auto no-scrollbar text-[11px] font-mono text-slate-300">
-          <span className="text-slate-400 font-sans font-semibold shrink-0">Moves:</span>
-          {state.moveHistory.map((san, idx) => (
-            <span key={idx} className="shrink-0">
-              {idx % 2 === 0 ? `${Math.floor(idx / 2) + 1}. ` : ''}
-              <span className="text-white">{san}</span>
+      {/* Clear Move History Panel Below Board */}
+      <div className="w-full max-w-[420px] mx-auto rounded-2xl p-3 mt-2.5 glass-panel">
+        <div className="flex items-center justify-between text-[11px] font-bold text-slate-300 mb-2">
+          <span>Move History</span>
+          <div className="flex items-center gap-3">
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-white" />
+              {whitePlayer?.name}
             </span>
-          ))}
+            <span className="inline-flex items-center gap-1">
+              <span className="w-2 h-2 rounded-full bg-slate-900 border border-white/40" />
+              {blackPlayer?.name}
+            </span>
+          </div>
         </div>
-      )}
+
+        {!state.moveHistory || state.moveHistory.length === 0 ? (
+          <p className="text-[11px] text-slate-400 text-center py-1">No moves yet</p>
+        ) : (
+          <div className="max-h-28 overflow-y-auto no-scrollbar space-y-1 text-xs font-mono">
+            {Array.from({ length: Math.ceil(state.moveHistory.length / 2) }).map((_, turnIdx) => {
+              const whiteMove = state.moveHistory[turnIdx * 2];
+              const blackMove = state.moveHistory[turnIdx * 2 + 1];
+              return (
+                <div
+                  key={turnIdx}
+                  className="grid grid-cols-[2rem_1fr_1fr] items-center gap-2 px-2 py-1 rounded-lg bg-white/[0.03]"
+                >
+                  <span className="text-slate-400">{turnIdx + 1}.</span>
+                  <span className="text-white font-semibold truncate">
+                    <span className="text-[10px] font-sans text-slate-400 mr-1">
+                      {whitePlayer?.name}:
+                    </span>
+                    {whiteMove}
+                  </span>
+                  {blackMove ? (
+                    <span className="text-slate-200 font-semibold truncate">
+                      <span className="text-[10px] font-sans text-slate-400 mr-1">
+                        {blackPlayer?.name}:
+                      </span>
+                      {blackMove}
+                    </span>
+                  ) : (
+                    <span className="text-slate-600">—</span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       {/* Promotion Picker Modal */}
       <AnimatePresence>

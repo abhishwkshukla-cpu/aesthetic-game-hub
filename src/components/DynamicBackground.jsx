@@ -1,7 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 
-const FLOWER_COLORS = ['#FFE082', '#F8BBD0', '#B3E5FC', '#FFFFFF'];
-
 export default function DynamicBackground({ showSceneCharacters = true }) {
   const canvasRef = useRef(null);
 
@@ -92,7 +90,6 @@ export default function DynamicBackground({ showSceneCharacters = true }) {
     };
   }, []);
 
-  // Delicate grass blades & glowing wildflowers along the bottom edge
   const grassBlades = useMemo(() => {
     return Array.from({ length: 64 }, (_, i) => ({
       id: i,
@@ -101,17 +98,6 @@ export default function DynamicBackground({ showSceneCharacters = true }) {
       lean: (i % 2 === 0 ? 1 : -1) * (4 + (i % 5)),
       alt: i % 2 === 0,
       delay: `${(i % 7) * 0.35}s`,
-    }));
-  }, []);
-
-  const wildflowers = useMemo(() => {
-    return Array.from({ length: 18 }, (_, i) => ({
-      id: i,
-      x: 50 + ((i * 81) % 1340),
-      y: 78 + (i % 4) * 9,
-      color: FLOWER_COLORS[i % FLOWER_COLORS.length],
-      r: 2.4 + (i % 2) * 0.9,
-      delay: `${(i % 6) * 0.45}s`,
     }));
   }, []);
 
@@ -130,50 +116,61 @@ export default function DynamicBackground({ showSceneCharacters = true }) {
       {/* Dynamic Shooting Stars Canvas */}
       <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />
 
-      {/* Dynamic Animated Moon & Drifting Clouds Overlay (Top Right) */}
-      <div className="absolute top-6 right-8 sm:top-10 sm:right-20 w-28 h-28 sm:w-36 sm:h-36">
-        <div className="w-full h-full animate-[pulse_6s_ease-in-out_infinite]">
-          <svg
-            viewBox="0 0 160 160"
-            className="w-full h-full overflow-visible drop-shadow-[0_0_28px_rgba(255,248,231,0.55)]"
-          >
-            <defs>
-              <radialGradient id="moonGlowHalo" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#FFF8E7" stopOpacity="0.55" />
-                <stop offset="55%" stopColor="#9EC5E3" stopOpacity="0.22" />
-                <stop offset="100%" stopColor="#1B3B5A" stopOpacity="0" />
-              </radialGradient>
-              <radialGradient id="moonCoreWarm" cx="38%" cy="38%" r="68%">
-                <stop offset="0%" stopColor="#FFFFFF" />
-                <stop offset="60%" stopColor="#FFF8E7" />
-                <stop offset="100%" stopColor="#D8E8F8" />
-              </radialGradient>
-            </defs>
-            <circle cx="80" cy="80" r="78" fill="url(#moonGlowHalo)" />
-            <circle cx="80" cy="80" r="32" fill="url(#moonCoreWarm)" />
-            <circle cx="69" cy="72" r="4.5" fill="#CBD5E1" opacity="0.3" />
-            <circle cx="91" cy="82" r="6.5" fill="#CBD5E1" opacity="0.22" />
-            <circle cx="76" cy="95" r="3.5" fill="#CBD5E1" opacity="0.25" />
-          </svg>
-        </div>
-
-        {/* 2 Semi-Transparent Drifting Clouds */}
+      {/* Constant Glowing Moon (Steady Brightness, No Dimming/Pulsing) */}
+      <div className="absolute top-6 right-8 sm:top-10 sm:right-20 w-28 h-28 sm:w-36 sm:h-36 opacity-100">
         <svg
-          viewBox="0 0 240 55"
-          className="animate-cloud-slow absolute top-12 -left-20 w-52 sm:w-64 opacity-30"
+          viewBox="0 0 160 160"
+          className="w-full h-full overflow-visible drop-shadow-[0_0_26px_rgba(255,248,231,0.55)]"
+        >
+          <defs>
+            <radialGradient id="moonGlowHalo" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#FFF8E7" stopOpacity="0.52" />
+              <stop offset="55%" stopColor="#9EC5E3" stopOpacity="0.2" />
+              <stop offset="100%" stopColor="#1B3B5A" stopOpacity="0" />
+            </radialGradient>
+            <radialGradient id="moonCoreWarm" cx="38%" cy="38%" r="68%">
+              <stop offset="0%" stopColor="#FFFFFF" />
+              <stop offset="60%" stopColor="#FFF8E7" />
+              <stop offset="100%" stopColor="#D8E8F8" />
+            </radialGradient>
+          </defs>
+          <circle cx="80" cy="80" r="78" fill="url(#moonGlowHalo)" />
+          <circle cx="80" cy="80" r="32" fill="url(#moonCoreWarm)" />
+          <circle cx="69" cy="72" r="4.5" fill="#CBD5E1" opacity="0.3" />
+          <circle cx="91" cy="82" r="6.5" fill="#CBD5E1" opacity="0.22" />
+          <circle cx="76" cy="95" r="3.5" fill="#CBD5E1" opacity="0.25" />
+        </svg>
+      </div>
+
+      {/* Continuously Flowing Crisp Clouds Across the Sky */}
+      <div className="absolute inset-x-0 top-0 h-56 overflow-hidden pointer-events-none">
+        <svg
+          viewBox="0 0 260 60"
+          className="animate-cloud-flow-1 absolute top-10 left-0 w-56 sm:w-72 opacity-35"
         >
           <path
-            d="M15 44 H220 C232 44 238 38 238 31 C238 24 230 19 220 20 C214 10 199 6 184 9 C174 11 167 16 162 22 C151 14 136 12 122 17 C110 21 102 27 99 34 C91 30 80 30 70 33 C59 36 52 40 49 44 Z"
+            d="M15 46 H240 C252 46 258 40 258 33 C258 26 250 21 240 22 C233 11 217 6 201 9 C191 11 183 17 178 23 C166 14 150 12 135 17 C123 21 114 28 111 35 C102 31 90 31 80 34 C68 37 60 42 57 46 Z"
             fill="#CFE8FF"
           />
         </svg>
+
         <svg
-          viewBox="0 0 220 50"
-          className="animate-cloud-reverse absolute top-2 -right-10 w-44 sm:w-56 opacity-20"
+          viewBox="0 0 240 55"
+          className="animate-cloud-flow-2 absolute top-24 left-0 w-48 sm:w-64 opacity-25"
         >
           <path
-            d="M10 40 H200 C210 40 217 34 217 28 C217 21 209 17 200 18 C194 9 180 5 166 8 C156 10 149 15 144 21 C134 13 119 11 106 16 C95 20 88 26 85 33 C77 29 66 30 57 33 C48 36 42 38 39 40 Z"
+            d="M10 42 H220 C231 42 238 36 238 29 C238 22 229 18 220 19 C213 9 197 5 182 8 C172 10 164 15 159 21 C148 13 132 11 118 16 C106 20 98 27 95 34 C86 30 74 31 64 34 C54 37 47 40 44 42 Z"
             fill="#E2F1FF"
+          />
+        </svg>
+
+        <svg
+          viewBox="0 0 220 50"
+          className="animate-cloud-flow-3 absolute top-4 left-0 w-44 sm:w-60 opacity-20"
+        >
+          <path
+            d="M12 40 H202 C212 40 218 35 218 28 C218 22 210 18 201 19 C195 10 181 6 167 9 C158 11 151 16 146 22 C136 14 121 12 108 17 C97 21 90 27 87 34 C79 30 68 30 59 33 C50 36 44 38 41 40 Z"
+            fill="#B8DCF5"
           />
         </svg>
       </div>

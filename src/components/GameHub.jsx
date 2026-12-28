@@ -5,11 +5,11 @@ import { GAMES } from '../lib/gameRegistry';
 
 function UnoPreview({ hovered }) {
   const cards = [
-    { bg: 'bg-[#B91C1C]', label: '7', baseRot: -16, hoverRot: -28, baseX: -26, hoverX: -40, z: 1 },
-    { bg: 'bg-[#1D4ED8]', label: '⇄', baseRot: -8, hoverRot: -14, baseX: -13, hoverX: -20, z: 2 },
-    { bg: 'bg-[#15803D]', label: '+2', baseRot: 0, hoverRot: 0, baseX: 0, hoverX: 0, z: 3 },
-    { bg: 'bg-[#CA8A04]', label: '9', baseRot: 8, hoverRot: 14, baseX: 13, hoverX: 20, z: 4 },
-    { bg: 'bg-[#272B38]', label: '+4', baseRot: 16, hoverRot: 28, baseX: 26, hoverX: 40, z: 5 },
+    { bg: 'bg-[#ED1C24]', text: 'text-white', label: '7', baseRot: -16, hoverRot: -28, baseX: -26, hoverX: -40, z: 1 },
+    { bg: 'bg-[#0072BC]', text: 'text-white', label: '⇄', baseRot: -8, hoverRot: -14, baseX: -13, hoverX: -20, z: 2 },
+    { bg: 'bg-[#00A651]', text: 'text-white', label: '+2', baseRot: 0, hoverRot: 0, baseX: 0, hoverX: 0, z: 3 },
+    { bg: 'bg-[#FFDE00]', text: 'text-slate-900', label: '9', baseRot: 8, hoverRot: 14, baseX: 13, hoverX: 20, z: 4 },
+    { bg: 'bg-[#111827]', text: 'text-white', label: '+4', baseRot: 16, hoverRot: 28, baseX: 26, hoverX: 40, z: 5 },
   ];
 
   return (
@@ -28,9 +28,11 @@ function UnoPreview({ hovered }) {
               ? { type: 'spring', stiffness: 260, damping: 18 }
               : { duration: 3.2 + idx * 0.25, repeat: Infinity, ease: 'easeInOut' }
           }
-          className={`absolute w-10 h-14 rounded-xl ${c.bg} border border-white/40 shadow-lg flex items-center justify-center text-white font-black text-xs select-none`}
+          className={`absolute w-10 h-14 rounded-xl bg-white p-[2px] shadow-lg select-none`}
         >
-          {c.label}
+          <div className={`w-full h-full rounded-[10px] ${c.bg} flex items-center justify-center ${c.text} font-black text-xs`}>
+            {c.label}
+          </div>
         </motion.div>
       ))}
     </div>

@@ -80,28 +80,36 @@
   }
 }
 
-@keyframes cloudDriftSlow {
+@keyframes cloudCross1 {
   0% {
-    transform: translateX(-80px);
-  }
-  50% {
-    transform: translateX(90px);
+    transform: translateX(-35vw);
   }
   100% {
-    transform: translateX(-80px);
+    transform: translateX(130vw);
   }
 }
 
-@keyframes cloudDriftReverse {
+@keyframes cloudCross2 {
   0% {
-    transform: translateX(70px);
-  }
-  50% {
-    transform: translateX(-90px);
+    transform: translateX(-45vw);
   }
   100% {
-    transform: translateX(70px);
+    transform: translateX(135vw);
   }
+}
+
+.animate-cloud-flow-1 {
+  animation: cloudCross1 42s linear infinite;
+}
+
+.animate-cloud-flow-2 {
+  animation: cloudCross2 56s linear infinite;
+  animation-delay: -22s;
+}
+
+.animate-cloud-flow-3 {
+  animation: cloudCross1 68s linear infinite;
+  animation-delay: -41s;
 }
 
 .animate-grass-wave {
@@ -132,12 +140,4 @@
   transform-box: fill-box;
   transform-origin: top center;
   animation: hairWindSway 3.8s ease-in-out infinite;
-}
-
-.animate-cloud-slow {
-  animation: cloudDriftSlow 48s linear infinite;
-}
-
-.animate-cloud-reverse {
-  animation: cloudDriftReverse 58s linear infinite;
 }

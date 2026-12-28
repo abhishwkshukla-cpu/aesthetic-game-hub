@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, RotateCcw, Sparkles, SkipForward, Volume2 } from 'lucide-react';
+import UnoCard from './UnoCard';
 import {
   COLOR_STYLES,
   UNO_COLORS,
@@ -8,7 +9,6 @@ import {
   applyUnoPass,
   applyUnoPlay,
   createInitialUnoState,
-  formatCardLabel,
   isCardPlayable,
   pickAIMove,
 } from './unoEngine';
@@ -42,7 +42,7 @@ export default function UnoGame({
   const myHand = state?.hands?.[viewerId] || [];
   const topCard = state?.discardPile?.[state.discardPile.length - 1];
 
-  // Bot Turn Reliability: plays cleanly after 800ms and always returns turn
+  // Bot Turn Reliability
   useEffect(() => {
     if (mode !== 'ai' || !state || state.winnerId) return;
     if (!currentPlayer?.isAI) return;
@@ -164,51 +164,44 @@ export default function UnoGame({
         })}
       </div>
 
-      {/* Center Table: Draw Deck + Discard Pile + Pass Button */}
+      {/* Center Table: Draw Deck + Classic Discard Pile */}
       <div className="flex flex-col items-center justify-center my-2">
         <div className="flex items-center gap-5 sm:gap-8 mb-4">
-          {/* Draw Deck */}
           <motion.button
             whileHover={isMyTurn && !state.hasDrawnThisTurn ? { scale: 1.04 } : {}}
             whileTap={isMyTurn && !state.hasDrawnThisTurn ? { scale: 0.96 } : {}}
             onClick={handleDraw}
             disabled={!isMyTurn || state.hasDrawnThisTurn}
-            className="w-24 h-36 sm:w-28 sm:h-40 rounded-2xl bg-[#161A25] border-2 border-white/20 shadow-2xl flex flex-col items-center justify-center text-white disabled:opacity-50 transition"
+            className="w-24 h-36 sm:w-28 sm:h-40 rounded-2xl bg-white p-1 shadow-2xl disabled:opacity-50 transition"
           >
-            <span className="text-xs font-bold tracking-widest text-slate-200">
-              {state.hasDrawnThisTurn ? 'DRAWN' : 'DRAW'}
-            </span>
-            <span className="text-[10px] text-slate-400 mt-1">{state.deck.length} left</span>
+            <div className="w-full h-full rounded-[13px] bg-[#111827] flex flex-col items-center justify-center text-white">
+              <div className="w-16 h-10 rounded-[50%] bg-[#ED1C24] -rotate-[22deg] flex items-center justify-center shadow">
+                <span className="text-xs font-black tracking-wider text-[#FFDE00] rotate-[22deg]">
+                  UNO
+                </span>
+              </div>
+              <span className="text-[10px] text-slate-300 mt-3 font-semibold">
+                {state.hasDrawnThisTurn ? 'DRAWN' : `DRAW (${state.deck.length})`}
+              </span>
+            </div>
           </motion.button>
 
-          {/* Discard Pile */}
           {topCard && (
             <motion.div
               key={topCard.id}
               initial={{ scale: 0.85, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ type: 'spring', stiffness: 300, damping: 22 }}
-              className={`w-24 h-36 sm:w-28 sm:h-40 rounded-2xl ${
-                COLOR_STYLES[topCard.color]?.bg || activeColorStyle.bg
-              } border-2 border-white/40 shadow-2xl flex flex-col items-center justify-center text-white relative`}
             >
-              <span className="absolute top-2 left-2.5 text-xs font-black">
-                {formatCardLabel(topCard.value)}
-              </span>
-              <span className="text-3xl sm:text-4xl font-black">
-                {formatCardLabel(topCard.value)}
-              </span>
-              <span className="absolute bottom-2 right-2.5 text-xs font-black">
-                {formatCardLabel(topCard.value)}
-              </span>
+              <UnoCard card={topCard} size="pile" />
             </motion.div>
           )}
         </div>
 
-        {/* Status + Pass Turn Button when drawn */}
+        {/* Status + Pass Turn Button */}
         <div className="flex flex-wrap items-center justify-center gap-2.5">
           <div className="px-4 py-2 rounded-2xl glass-panel flex items-center gap-2.5 text-xs font-semibold">
-            <span className={`w-3.5 h-3.5 rounded-full ${activeColorStyle.pill} border border-white/40`} />
+            <span className={`w-3.5 h-3.5 rounded-full ${activeColorStyle.pill} border border-white/50`} />
             <span>{state.lastAction}</span>
           </div>
 
@@ -239,8 +232,8 @@ export default function UnoGame({
               onClick={handleCallUno}
               className={`px-4 py-1.5 rounded-full text-xs font-black tracking-wider shadow-lg flex items-center gap-1.5 transition active:scale-95 ${
                 state.unoCalled?.[viewerId]
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-[#B91C1C] text-white ring-2 ring-white/50'
+                  ? 'bg-[#00A651] text-white'
+                  : 'bg-[#ED1C24] text-white ring-2 ring-white'
               }`}
             >
               <Volume2 className="w-3.5 h-3.5" />
@@ -252,7 +245,6 @@ export default function UnoGame({
         <div className="flex items-center gap-2 sm:gap-2.5 overflow-x-auto no-scrollbar py-3 px-1">
           {myHand.map((card) => {
             const playable = isMyTurn && isCardPlayable(card, topCard, state.activeColor);
-            const style = COLOR_STYLES[card.color] || COLOR_STYLES.wild;
             return (
               <motion.button
                 key={card.id}
@@ -261,23 +253,11 @@ export default function UnoGame({
                 whileTap={playable ? { scale: 0.96 } : {}}
                 onClick={() => handleCardClick(card)}
                 disabled={!playable}
-                className={`shrink-0 w-16 h-24 sm:w-20 sm:h-28 rounded-2xl ${
-                  style.bg
-                } border-2 flex flex-col items-center justify-center text-white relative shadow-lg transition-opacity ${
-                  playable
-                    ? 'border-white cursor-pointer opacity-100'
-                    : 'border-white/20 opacity-40 cursor-not-allowed'
+                className={`shrink-0 transition-opacity ${
+                  playable ? 'cursor-pointer opacity-100' : 'opacity-45 cursor-not-allowed'
                 }`}
               >
-                <span className="absolute top-1.5 left-2 text-[10px] font-black">
-                  {formatCardLabel(card.value)}
-                </span>
-                <span className="text-xl sm:text-2xl font-black">
-                  {formatCardLabel(card.value)}
-                </span>
-                <span className="absolute bottom-1.5 right-2 text-[10px] font-black">
-                  {formatCardLabel(card.value)}
-                </span>
+                <UnoCard card={card} size="hand" />
               </motion.button>
             );
           })}
@@ -305,7 +285,9 @@ export default function UnoGame({
                   <button
                     key={c}
                     onClick={() => handleWildColorSelect(c)}
-                    className={`py-4 rounded-2xl ${COLOR_STYLES[c].bg} text-white font-bold text-sm shadow-lg active:scale-95 transition border border-white/20`}
+                    className={`py-4 rounded-2xl ${COLOR_STYLES[c].bg} ${
+                      c === 'yellow' ? 'text-slate-900' : 'text-white'
+                    } font-black text-sm shadow-lg active:scale-95 transition border-2 border-white`}
                   >
                     {COLOR_STYLES[c].label}
                   </button>

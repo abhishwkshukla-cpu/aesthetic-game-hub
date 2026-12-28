@@ -2,16 +2,81 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, RotateCcw, Sparkles, Dices, Flame } from 'lucide-react';
 
-const SYMBOLS = [
-  { id: 'gem', icon: '💎', bg: 'bg-[#1E3A5F]' },
-  { id: 'star', icon: '🌟', bg: 'bg-[#5C4716]' },
-  { id: 'flame', icon: '🔥', bg: 'bg-[#5E1D24]' },
-  { id: 'clover', icon: '🍀', bg: 'bg-[#174E3B]' },
-  { id: 'moon', icon: '🌙', bg: 'bg-[#2C2559]' },
-  { id: 'sakura', icon: '🌸', bg: 'bg-[#572244]' },
-  { id: 'bolt', icon: '⚡', bg: 'bg-[#4E4514]' },
-  { id: 'crown', icon: '👑', bg: 'bg-[#3D2659]' },
+// Real Dice Pips (1-6) + Crisp Geometric Symbols (Zero flowers/nature icons)
+const DICE_FACES = [
+  { id: 'pip-1', bg: 'bg-[#1E293B]', type: 'pips', count: 1 },
+  { id: 'pip-4', bg: 'bg-[#1E3A5F]', type: 'pips', count: 4 },
+  { id: 'pip-6', bg: 'bg-[#312E81]', type: 'pips', count: 6 },
+  { id: 'diamond', bg: 'bg-[#0F766E]', type: 'svg', shape: 'diamond' },
+  { id: 'star', bg: 'bg-[#B45309]', type: 'svg', shape: 'star' },
+  { id: 'crown', bg: 'bg-[#6D28D9]', type: 'svg', shape: 'crown' },
+  { id: 'bolt', bg: 'bg-[#BE123C]', type: 'svg', shape: 'bolt' },
+  { id: 'hexagon', bg: 'bg-[#0369A1]', type: 'svg', shape: 'hexagon' },
 ];
+
+const PIP_LAYOUTS = {
+  1: ['top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2'],
+  4: ['top-2.5 left-2.5', 'top-2.5 right-2.5', 'bottom-2.5 left-2.5', 'bottom-2.5 right-2.5'],
+  6: [
+    'top-2 left-2.5',
+    'top-2 right-2.5',
+    'top-1/2 left-2.5 -translate-y-1/2',
+    'top-1/2 right-2.5 -translate-y-1/2',
+    'bottom-2 left-2.5',
+    'bottom-2 right-2.5',
+  ],
+};
+
+function DiceSymbolSvg({ face }) {
+  if (face.type === 'pips') {
+    const positions = PIP_LAYOUTS[face.count] || PIP_LAYOUTS[1];
+    return (
+      <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-white/95 relative shadow-inner">
+        {positions.map((pos, idx) => (
+          <span
+            key={idx}
+            className={`absolute ${pos} w-2 h-2 sm:w-2.5 sm:h-2.5 rounded-full bg-[#0B0D12]`}
+          />
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <svg viewBox="0 0 36 36" className="w-8 h-8 sm:w-9 sm:h-9 text-white drop-shadow">
+      {face.shape === 'diamond' && (
+        <polygon points="18,4 31,18 18,32 5,18" fill="currentColor" />
+      )}
+      {face.shape === 'star' && (
+        <polygon
+          points="18,3 22.5,12.5 33,14 25.5,21.5 27.2,32 18,27 8.8,32 10.5,21.5 3,14 13.5,12.5"
+          fill="currentColor"
+        />
+      )}
+      {face.shape === 'crown' && (
+        <path
+          d="M5 26 L7 12 L14 19 L18 9 L22 19 L29 12 L31 26 Z M6 28 H30"
+          fill="currentColor"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+      )}
+      {face.shape === 'bolt' && (
+        <polygon points="20,3 8,20 17,20 15,33 28,16 19,16" fill="currentColor" />
+      )}
+      {face.shape === 'hexagon' && (
+        <polygon
+          points="18,4 30,11 30,25 18,32 6,25 6,11"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3.5"
+          strokeLinejoin="round"
+        />
+      )}
+    </svg>
+  );
+}
 
 function shuffleArray(arr) {
   const copy = [...arr];
@@ -23,11 +88,13 @@ function shuffleArray(arr) {
 }
 
 export function createInitialBrainDiceState(playersList) {
-  const deck = shuffleArray([...SYMBOLS, ...SYMBOLS]).map((item, idx) => ({
+  const deck = shuffleArray([...DICE_FACES, ...DICE_FACES]).map((item, idx) => ({
     index: idx,
     symbolId: item.id,
-    icon: item.icon,
     bg: item.bg,
+    type: item.type,
+    count: item.count,
+    shape: item.shape,
     matched: false,
   }));
 
@@ -47,7 +114,7 @@ export function createInitialBrainDiceState(playersList) {
     flippedIndices: [],
     diceMultiplier: 1,
     phase: 'memorize',
-    lastAction: 'Memorize the symbols!',
+    lastAction: 'Memorize the dice!',
     winnerId: null,
   };
 }
@@ -141,7 +208,7 @@ export default function BrainDiceGame({
           diceMultiplier: Math.floor(Math.random() * 3) + 1,
           winnerId,
           lastAction: allMatched
-            ? 'All pairs matched!'
+            ? 'All dice matched!'
             : `${activePlayer.name} matched +${points} pts (${nextStreak}x combo)!`,
         });
       } else {
@@ -296,7 +363,7 @@ export default function BrainDiceGame({
 
       <div className="mb-4 px-4 py-2 rounded-full text-xs font-bold glass-panel text-center">
         {state.phase === 'memorize'
-          ? `Memorize the symbols! Hiding in ${memorizeCountdown}s...`
+          ? `Memorize the dice! Hiding in ${memorizeCountdown}s...`
           : state.lastAction}
       </div>
 
@@ -337,7 +404,7 @@ export default function BrainDiceGame({
                     tile.matched ? 'opacity-65 ring-2 ring-emerald-400' : ''
                   }`}
                 >
-                  <span className="text-3xl sm:text-4xl">{tile.icon}</span>
+                  <DiceSymbolSvg face={tile} />
                 </div>
               </motion.div>
             </motion.button>

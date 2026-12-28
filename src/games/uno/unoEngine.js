@@ -2,33 +2,38 @@ export const UNO_COLORS = ['red', 'blue', 'green', 'yellow'];
 
 export const COLOR_STYLES = {
   red: {
-    bg: 'bg-[#B91C1C]',
-    ring: 'ring-red-400',
-    pill: 'bg-[#B91C1C]',
+    hex: '#ED1C24',
+    bg: 'bg-[#ED1C24]',
+    text: 'text-[#ED1C24]',
+    pill: 'bg-[#ED1C24]',
     label: 'Red',
   },
   blue: {
-    bg: 'bg-[#1D4ED8]',
-    ring: 'ring-blue-400',
-    pill: 'bg-[#1D4ED8]',
+    hex: '#0072BC',
+    bg: 'bg-[#0072BC]',
+    text: 'text-[#0072BC]',
+    pill: 'bg-[#0072BC]',
     label: 'Blue',
   },
   green: {
-    bg: 'bg-[#15803D]',
-    ring: 'ring-emerald-400',
-    pill: 'bg-[#15803D]',
+    hex: '#00A651',
+    bg: 'bg-[#00A651]',
+    text: 'text-[#00A651]',
+    pill: 'bg-[#00A651]',
     label: 'Green',
   },
   yellow: {
-    bg: 'bg-[#CA8A04]',
-    ring: 'ring-amber-300',
-    pill: 'bg-[#CA8A04]',
+    hex: '#FFDE00',
+    bg: 'bg-[#FFDE00]',
+    text: 'text-[#D97706]',
+    pill: 'bg-[#FFDE00]',
     label: 'Yellow',
   },
   wild: {
-    bg: 'bg-[#272B38]',
-    ring: 'ring-slate-300',
-    pill: 'bg-[#272B38]',
+    hex: '#111827',
+    bg: 'bg-[#111827]',
+    text: 'text-[#111827]',
+    pill: 'bg-[#111827]',
     label: 'Wild',
   },
 };
@@ -144,7 +149,6 @@ export function applyUnoPlay(state, playerId, cardId, chosenColor = null) {
   let step = 1;
   let actionMsg = `${currentPlayer.name} played ${card.value.toUpperCase()}`;
 
-  // Mandatory UNO! check when down to 1 card
   const nextUnoCalled = { ...state.unoCalled };
   if (nextHand.length === 1 && !nextUnoCalled[playerId]) {
     const res = drawFromDeck(nextDeck, nextDiscard, 2);
@@ -175,7 +179,7 @@ export function applyUnoPlay(state, playerId, cardId, chosenColor = null) {
 
   if (card.value === 'reverse') {
     if (playerCount === 2) {
-      step = 2; // In 2-player mode, Reverse acts like Skip -> turn returns to current player
+      step = 2;
       actionMsg = `${currentPlayer.name} played Reverse (plays again!)`;
     } else {
       nextDirection = state.direction * -1;
@@ -283,7 +287,7 @@ export function pickAIMove(state, aiPlayerId) {
   };
 }
 
-export function formatCardLabel(value) {
+export function formatCardCorner(value) {
   switch (value) {
     case 'skip':
       return '⊘';
@@ -292,7 +296,7 @@ export function formatCardLabel(value) {
     case 'draw2':
       return '+2';
     case 'wild':
-      return '★';
+      return 'W';
     case 'wild4':
       return '+4';
     default:

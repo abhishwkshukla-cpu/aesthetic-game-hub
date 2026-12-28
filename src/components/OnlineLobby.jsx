@@ -1,7 +1,14 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Copy, Check, Crown, ArrowLeft, Play, CheckCircle2, Circle } from 'lucide-react';
+import { Copy, Check, Crown, ArrowLeft, Play, CheckCircle2, Circle, UserPlus } from 'lucide-react';
 import { getGameMeta } from '../lib/gameRegistry';
+
+const AVATAR_COLORS = [
+  'bg-[#ED1C24]/25 border-[#ED1C24]/60 text-rose-200',
+  'bg-[#0072BC]/25 border-[#0072BC]/60 text-sky-200',
+  'bg-[#00A651]/25 border-[#00A651]/60 text-emerald-200',
+  'bg-[#FFDE00]/20 border-[#FFDE00]/60 text-amber-200',
+];
 
 export default function OnlineLobby({
   room,
@@ -20,6 +27,8 @@ export default function OnlineLobby({
   const me = players.find((p) => p.player_id === localPlayerId);
   const inviteUrl = `${window.location.origin}/?room=${room.code}`;
   const canStart = isHost && players.length >= gameMeta.minPlayers;
+
+  const emptySlotsCount = Math.max(0, room.max_players - players.length);
 
   const handleCopy = async () => {
     try {
@@ -50,6 +59,7 @@ export default function OnlineLobby({
           </span>
         </div>
 
+        {/* Room Code & Copy Invite Link */}
         <div className="rounded-2xl p-4 mb-6 text-center border bg-black/30 border-white/10">
           <p className="text-[11px] uppercase tracking-widest text-slate-400 mb-1">Room Code</p>
           <p className="text-3xl sm:text-4xl font-mono font-black tracking-[0.25em] text-white mb-3">
@@ -60,54 +70,81 @@ export default function OnlineLobby({
             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-[#0B0D12] hover:bg-slate-200 text-xs font-bold shadow transition active:scale-95"
           >
             {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-            {copied ? 'Invite Link Copied!' : 'Copy Invite Link'}
+            {copied ? 'Copied!' : 'Copy Invite Link'}
           </button>
         </div>
 
+        {/* Player Profile Cards + Empty Waiting Slots */}
         <div className="mb-6">
           <div className="flex items-center justify-between text-xs font-bold mb-3 text-slate-300">
-            <span>Connected Players</span>
+            <span>Players</span>
             <span>
               {players.length} / {room.max_players}
             </span>
           </div>
 
           <div className="space-y-2.5">
-            {players.map((p) => (
-              <div
-                key={p.player_id}
-                className="flex items-center justify-between px-4 py-3 rounded-2xl border bg-white/[0.04] border-white/10"
-              >
-                <div className="flex items-center gap-2.5">
-                  {p.is_host && <Crown className="w-4 h-4 text-amber-400 shrink-0" />}
-                  <span className="text-sm font-bold text-white">
-                    {p.player_name}
-                    {p.player_id === localPlayerId && (
-                      <span className="ml-1.5 text-[11px] text-slate-400">(You)</span>
+            {players.map((p, idx) => {
+              const avatarStyle = AVATAR_COLORS[idx % AVATAR_COLORS.length];
+              return (
+                <div
+                  key={p.player_id}
+                  className="flex items-center justify-between px-3.5 py-2.5 rounded-2xl border bg-white/[0.05] border-white/12"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div
+                      className={`w-9 h-9 rounded-full border flex items-center justify-center font-bold text-sm shrink-0 ${avatarStyle}`}
+                    >
+                      {p.player_name.charAt(0).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-sm font-bold text-white truncate">
+                          {p.player_name}
+                        </span>
+                        {p.is_host && <Crown className="w-3.5 h-3.5 text-amber-400 shrink-0" />}
+                      </div>
+                      <p className="text-[11px] text-slate-400">
+                        {p.player_id === localPlayerId ? 'You' : p.is_host ? 'Host' : 'Player'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <span
+                    className={`inline-flex items-center gap-1 text-xs font-semibold shrink-0 ${
+                      p.is_ready ? 'text-emerald-400' : 'text-slate-400'
+                    }`}
+                  >
+                    {p.is_ready ? (
+                      <>
+                        <CheckCircle2 className="w-4 h-4" /> Ready
+                      </>
+                    ) : (
+                      <>
+                        <Circle className="w-4 h-4" /> Waiting
+                      </>
                     )}
                   </span>
                 </div>
+              );
+            })}
 
-                <span
-                  className={`inline-flex items-center gap-1 text-xs font-semibold ${
-                    p.is_ready ? 'text-emerald-400' : 'text-slate-500'
-                  }`}
-                >
-                  {p.is_ready ? (
-                    <>
-                      <CheckCircle2 className="w-4 h-4" /> Ready
-                    </>
-                  ) : (
-                    <>
-                      <Circle className="w-4 h-4" /> Waiting
-                    </>
-                  )}
-                </span>
+            {/* Empty Waiting Slots */}
+            {Array.from({ length: emptySlotsCount }).map((_, idx) => (
+              <div
+                key={`empty_${idx}`}
+                className="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl border border-dashed border-white/10 bg-white/[0.02] text-slate-500"
+              >
+                <div className="w-9 h-9 rounded-full border border-dashed border-white/15 flex items-center justify-center shrink-0">
+                  <UserPlus className="w-4 h-4 opacity-50" />
+                </div>
+                <span className="text-xs font-medium">Waiting for player...</span>
               </div>
             ))}
           </div>
         </div>
 
+        {/* Lobby Actions */}
         <div className="flex flex-col sm:flex-row gap-3">
           {!isHost && me && (
             <button
@@ -118,7 +155,7 @@ export default function OnlineLobby({
                   : 'bg-white text-[#0B0D12]'
               }`}
             >
-              {me.is_ready ? 'Ready ✓ (Tap to Unready)' : 'Mark as Ready'}
+              {me.is_ready ? 'Ready ✓' : 'Mark as Ready'}
             </button>
           )}
 
