@@ -100,17 +100,32 @@ export default function FloatingControls({ visible = false }) {
                 </button>
               </div>
 
+              {/* Always render Category Filter Tabs */}
+              <div className="flex items-center gap-1 mb-3 overflow-x-auto no-scrollbar">
+                {CATEGORIES.map((cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold transition ${
+                      selectedCategory === cat
+                        ? 'bg-white text-[#1C1F24]'
+                        : 'bg-white/10 text-slate-300 hover:bg-white/15'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+
               {loadingTracks ? (
                 <div className="rounded-2xl p-5 mb-4 bg-white/[0.04] border border-white/10 text-center">
-                  <p className="text-xs text-slate-300">Loading...</p>
+                  <p className="text-xs text-slate-300">Loading songs...</p>
                 </div>
               ) : !hasSongs ? (
                 <div className="rounded-2xl p-5 mb-4 bg-white/[0.04] border border-white/10 flex flex-col items-center justify-center gap-2 text-center">
                   <Music className="w-5 h-5 text-slate-400" />
                   <p className="text-xs font-medium text-slate-300">
-                    {storageError
-                      ? 'Audio unavailable (check storage permissions)'
-                      : 'No songs available'}
+                    {storageError ? `Error: ${storageError}` : 'No songs available'}
                   </p>
                 </div>
               ) : (
@@ -129,23 +144,6 @@ export default function FloatingControls({ visible = false }) {
                         </span>
                       )}
                     </div>
-                  </div>
-
-                  {/* Category Filter Tabs */}
-                  <div className="flex items-center gap-1 mb-3 overflow-x-auto no-scrollbar">
-                    {CATEGORIES.map((cat) => (
-                      <button
-                        key={cat}
-                        onClick={() => setSelectedCategory(cat)}
-                        className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold transition ${
-                          selectedCategory === cat
-                            ? 'bg-white text-[#1C1F24]'
-                            : 'bg-white/10 text-slate-300 hover:bg-white/15'
-                        }`}
-                      >
-                        {cat}
-                      </button>
-                    ))}
                   </div>
 
                   {/* Progress / Seek Bar */}

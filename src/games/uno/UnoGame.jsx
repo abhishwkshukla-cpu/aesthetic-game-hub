@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, RotateCcw, Sparkles, SkipForward, Volume2, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, RotateCcw, Sparkles, Volume2, AlertTriangle } from 'lucide-react';
 import UnoCard, { UnoCardBack } from './UnoCard';
 import {
   COLOR_STYLES,
@@ -95,45 +95,44 @@ export default function UnoGame({
   const myHand = state?.hands?.[viewerId] || [];
   const topCard = state?.discardPile?.[state.discardPile.length - 1];
 
-  // Bot Turn Execution
+  // Bot Turn Execution (pre-calls UNO 70% of the time at 2 cards; never flashes Catch UNO)
   useEffect(() => {
     if (mode !== 'ai' || !state || state.winnerId) return;
     if (!currentPlayer?.isAI) return;
+    if (state.autoPassPending) return;
 
     const timeout = setTimeout(() => {
-      const move = pickAIMove(state, currentPlayer.id);
+      let workingState = state;
+      const move = pickAIMove(workingState, currentPlayer.id);
       if (move.type === 'draw') {
-        commitState(applyUnoDraw(state, currentPlayer.id));
+        commitState(applyUnoDraw(workingState, currentPlayer.id));
       } else if (move.type === 'pass') {
-        commitState(applyUnoPass(state, currentPlayer.id));
+        commitState(applyUnoPass(workingState, currentPlayer.id));
       } else {
-        commitState(applyUnoPlay(state, currentPlayer.id, move.cardId, move.chosenColor));
+        if ((workingState.hands[currentPlayer.id]?.length || 0) === 2 && Math.random() < 0.7) {
+          workingState = {
+            ...workingState,
+            unoCalled: { ...workingState.unoCalled, [currentPlayer.id]: true },
+          };
+        }
+        commitState(applyUnoPlay(workingState, currentPlayer.id, move.cardId, move.chosenColor));
       }
     }, 800);
 
     return () => clearTimeout(timeout);
   }, [state, currentPlayer, mode]);
 
-  // Bot automatically calls UNO! 450ms after dropping to 1 card (85% chance)
+  // Automatic Turn Pass after drawing an unplayable card (~700ms)
   useEffect(() => {
-    if (mode !== 'ai' || !state || state.winnerId) return;
-    const pendingId = state.unoPendingPlayerId;
-    if (!pendingId) return;
-    const pendingPlayer = state.players.find((p) => p.id === pendingId);
-    if (!pendingPlayer?.isAI || state.unoCalled?.[pendingId]) return;
+    if (!state || state.winnerId || !state.autoPassPending) return;
+    if (mode === 'online' && currentPlayer?.id !== localPlayerId) return;
 
-    if (Math.random() < 0.85) {
-      const t = setTimeout(() => {
-        commitState({
-          ...state,
-          unoCalled: { ...state.unoCalled, [pendingId]: true },
-          unoPendingPlayerId: null,
-          lastAction: `${pendingPlayer.name} called UNO!`,
-        });
-      }, 450);
-      return () => clearTimeout(t);
-    }
-  }, [state?.unoPendingPlayerId, mode]);
+    const timer = setTimeout(() => {
+      commitState(applyUnoPass(state, currentPlayer.id));
+    }, 700);
+
+    return () => clearTimeout(timer);
+  }, [state?.autoPassPending, state?.currentTurn, mode]);
 
   if (!state) return null;
 
@@ -166,7 +165,7 @@ export default function UnoGame({
   };
 
   const handleCallUno = () => {
-    if (!viewerId || myHand.length !== 1) return;
+    if (!viewerId || (myHand.length !== 1 && myHand.length !== 2)) return;
     commitState({
       ...state,
       unoCalled: { ...state.unoCalled, [viewerId]: true },
@@ -176,9 +175,16 @@ export default function UnoGame({
     });
   };
 
+  const catchableOpponent = state.players.find(
+    (p) =>
+      p.id !== viewerId &&
+      (state.hands[p.id]?.length || 0) === 1 &&
+      !state.unoCalled?.[p.id]
+  );
+
   const handleCatchUno = () => {
-    if (!state.unoPendingPlayerId || state.unoPendingPlayerId === viewerId) return;
-    commitState(applyUnoPenaltyCatch(state, state.unoPendingPlayerId));
+    if (!catchableOpponent) return;
+    commitState(applyUnoPenaltyCatch(state, catchableOpponent.id));
   };
 
   const handleRestart = () => {
@@ -209,14 +215,9 @@ export default function UnoGame({
   }
 
   const activeColorStyle = COLOR_STYLES[state.activeColor] || COLOR_STYLES.red;
-  const canCatchOpponent =
-    state.unoPendingPlayerId &&
-    state.unoPendingPlayerId !== viewerId &&
-    !state.unoCalled?.[state.unoPendingPlayerId] &&
-    (state.hands[state.unoPendingPlayerId]?.length || 0) === 1;
 
   return (
-    <div className="h-[100dvh] w-full overflow-hidden flex flex-col justify-between px-2 sm:px-6 pt-14 pb-3 max-w-5xl mx-auto text-[#F1F5F9]">
+    <div className="min-h-[100dvh] w-full flex flex-col justify-between px-2 sm:px-6 pt-14 pb-3 max-w-5xl mx-auto text-[#F1F5F9]">
       {/* Minimal Top Bar */}
       <div className="flex items-center justify-between gap-2 pr-12 shrink-0">
         <button
@@ -286,28 +287,19 @@ export default function UnoGame({
             )}
           </div>
 
-          {/* Status Pill + Pass / Catch UNO */}
+          {/* Status Pill + Catch UNO! (No manual Pass button) */}
           <div className="flex flex-wrap items-center justify-center gap-2">
             <div className="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 flex items-center gap-2 text-[11px] font-semibold text-[#F1F5F9]">
               <span className={`w-3 h-3 rounded-full ${activeColorStyle.pill} ring-1 ring-white/50`} />
-              <span className="max-w-[180px] sm:max-w-xs truncate">{state.lastAction}</span>
+              <span className="max-w-[190px] sm:max-w-xs truncate">{state.lastAction}</span>
             </div>
 
-            {isMyTurn && state.hasDrawnThisTurn && (
-              <button
-                onClick={handlePass}
-                className="px-3 py-1.5 rounded-xl bg-white text-[#1C1F24] text-[11px] font-bold flex items-center gap-1 shadow active:scale-95 transition"
-              >
-                <SkipForward className="w-3.5 h-3.5" /> Pass
-              </button>
-            )}
-
-            {canCatchOpponent && (
+            {catchableOpponent && (
               <button
                 onClick={handleCatchUno}
                 className="px-3 py-1.5 rounded-xl bg-amber-400 text-[#1C1F24] text-[11px] font-black flex items-center gap-1 shadow active:scale-95 transition"
               >
-                <AlertTriangle className="w-3.5 h-3.5" /> Catch UNO!
+                <AlertTriangle className="w-3.5 h-3.5" /> Catch {catchableOpponent.name}!
               </button>
             )}
           </div>
@@ -338,15 +330,15 @@ export default function UnoGame({
             {isMyTurn ? 'Your Turn' : `${currentPlayer?.name}'s Turn...`}
           </span>
 
-          {/* Strict 1-Card Rule: Only shown when hand.length === 1 */}
-          {myHand.length === 1 && !state.winnerId && (
+          {/* Visible & clickable at 2 cards (to arm UNO) and 1 card until called */}
+          {(myHand.length === 1 || myHand.length === 2) && !state.winnerId && (
             <button
               onClick={handleCallUno}
               disabled={Boolean(state.unoCalled?.[viewerId])}
               className={`px-4 py-1.5 rounded-full text-xs font-black tracking-wider shadow-lg flex items-center gap-1.5 transition active:scale-95 ${
                 state.unoCalled?.[viewerId]
                   ? 'bg-[#00A651] text-white'
-                  : 'bg-[#ED1C24] text-white ring-2 ring-white animate-pulse'
+                  : 'bg-[#ED1C24] text-white ring-2 ring-white'
               }`}
             >
               <Volume2 className="w-3.5 h-3.5" />
@@ -355,7 +347,7 @@ export default function UnoGame({
           )}
         </div>
 
-        <div className="w-full overflow-x-auto overflow-y-visible flex flex-nowrap items-end gap-0 px-4 py-5 touch-pan-x scroll-smooth no-scrollbar">
+        <div className="w-full overflow-x-auto overflow-y-visible flex flex-nowrap items-end px-4 py-6 touch-pan-x scroll-smooth no-scrollbar">
           {myHand.map((card, idx) => {
             const playable = isMyTurn && isCardPlayable(card, topCard, state.activeColor);
             return (
@@ -366,7 +358,7 @@ export default function UnoGame({
                 disabled={!playable}
                 style={{ zIndex: idx + 1 }}
                 className={`relative shrink-0 opacity-100 ${
-                  idx > 0 ? '-ml-5 sm:-ml-4' : ''
+                  idx > 0 ? '-ml-5 sm:-ml-6' : ''
                 } transition-transform duration-150 hover:z-50 focus:z-50 ${
                   playable
                     ? 'cursor-pointer -translate-y-1 hover:-translate-y-4 active:-translate-y-4 rounded-2xl ring-2 ring-white/85 shadow-[0_0_16px_rgba(255,255,255,0.28)]'

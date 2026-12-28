@@ -153,22 +153,6 @@ export function applyUnoPlay(state, playerId, cardId, chosenColor = null) {
   const nextHands = { ...state.hands, [playerId]: nextHand };
   const nextUnoCalled = { ...state.unoCalled };
 
-  // If a previous player was at 1 card and didn't call UNO! before the next move, apply +2 penalty
-  if (
-    state.unoPendingPlayerId &&
-    state.unoPendingPlayerId !== playerId &&
-    !nextUnoCalled[state.unoPendingPlayerId] &&
-    (nextHands[state.unoPendingPlayerId]?.length || 0) === 1
-  ) {
-    const pen = drawFromDeck(nextDeck, nextDiscard, 2);
-    nextHands[state.unoPendingPlayerId] = [
-      ...(nextHands[state.unoPendingPlayerId] || []),
-      ...pen.drawn,
-    ];
-    nextDeck = pen.deck;
-    nextDiscard = pen.discardPile;
-  }
-
   if (nextHand.length === 0) {
     return {
       ...state,
@@ -183,13 +167,16 @@ export function applyUnoPlay(state, playerId, cardId, chosenColor = null) {
     };
   }
 
-  // Strict 1-card UNO! rule: becomes pending ONLY when hand drops to 1 card
-  let nextPendingUno = null;
-  if (nextHand.length === 1) {
+  // Keep unoCalled[playerId] if player armed UNO! at 2 cards; clear if > 1 card
+  if (nextHand.length > 1) {
     nextUnoCalled[playerId] = false;
+  }
+
+  let nextPendingUno = state.unoPendingPlayerId;
+  if (nextHand.length === 1 && !nextUnoCalled[playerId]) {
     nextPendingUno = playerId;
-  } else {
-    nextUnoCalled[playerId] = false;
+  } else if (nextPendingUno === playerId && nextHand.length !== 1) {
+    nextPendingUno = null;
   }
 
   if (card.value === 'reverse') {
@@ -252,7 +239,10 @@ export function applyUnoDraw(state, playerId) {
   if (!currentPlayer || currentPlayer.id !== playerId) return state;
 
   const res = drawFromDeck(state.deck, state.discardPile, 1);
+  const drawnCard = res.drawn[0];
   const nextHand = [...(state.hands[playerId] || []), ...res.drawn];
+  const topCard = state.discardPile[state.discardPile.length - 1];
+  const canPlayDrawn = drawnCard ? isCardPlayable(drawnCard, topCard, state.activeColor) : false;
 
   return {
     ...state,
@@ -260,10 +250,13 @@ export function applyUnoDraw(state, playerId) {
     deck: res.deck,
     discardPile: res.discardPile,
     hasDrawnThisTurn: true,
+    autoPassPending: !canPlayDrawn,
     unoCalled: { ...state.unoCalled, [playerId]: false },
     unoPendingPlayerId:
       state.unoPendingPlayerId === playerId ? null : state.unoPendingPlayerId,
-    lastAction: `${currentPlayer.name} drew a card`,
+    lastAction: canPlayDrawn
+      ? `${currentPlayer.name} drew a playable card!`
+      : 'No playable card — passing turn...',
   };
 }
 
@@ -279,17 +272,18 @@ export function applyUnoPass(state, playerId) {
     ...state,
     currentTurn: nextTurn,
     hasDrawnThisTurn: false,
+    autoPassPending: false,
     lastAction: `${currentPlayer.name} passed turn`,
   };
 }
 
 export function applyUnoPenaltyCatch(state, targetPlayerId) {
   if (state.winnerId) return state;
-  if (state.unoPendingPlayerId !== targetPlayerId || state.unoCalled?.[targetPlayerId]) {
-    return state;
-  }
   const target = state.players.find((p) => p.id === targetPlayerId);
   if (!target) return state;
+  if ((state.hands[targetPlayerId]?.length || 0) !== 1 || state.unoCalled?.[targetPlayerId]) {
+    return state;
+  }
 
   const res = drawFromDeck(state.deck, state.discardPile, 2);
   const nextHand = [...(state.hands[targetPlayerId] || []), ...res.drawn];
