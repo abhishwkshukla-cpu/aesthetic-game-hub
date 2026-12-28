@@ -26,7 +26,6 @@ export default function FloatingControls() {
     currentTrack,
     trackIndex,
     loadingTracks,
-    isOffline,
     isPlaying,
     currentTime,
     duration,
@@ -42,12 +41,10 @@ export default function FloatingControls() {
   } = useAudio();
 
   const [open, setOpen] = useState(false);
-
   const hasSongs = tracks.length > 0;
 
   return (
     <>
-      {/* Top-right floating settings/audio button */}
       <div className="fixed top-3 right-3 sm:top-4 sm:right-4 z-50">
         <button
           onClick={() => setOpen((v) => !v)}
@@ -61,7 +58,6 @@ export default function FloatingControls() {
         </button>
       </div>
 
-      {/* Music & Settings Popover */}
       <AnimatePresence>
         {open && (
           <>
@@ -85,10 +81,7 @@ export default function FloatingControls() {
                   <div className="p-2 rounded-xl bg-white/10 text-white">
                     <Music className="w-4 h-4" />
                   </div>
-                  <div>
-                    <h3 className="text-sm font-bold text-white leading-tight">Music Player</h3>
-                    <p className="text-[11px] text-slate-400">Supabase Storage • songs</p>
-                  </div>
+                  <h3 className="text-sm font-bold text-white">Music Player</h3>
                 </div>
                 <button
                   onClick={() => setOpen(false)}
@@ -98,40 +91,26 @@ export default function FloatingControls() {
                 </button>
               </div>
 
-              {/* Empty / Offline States */}
-              {isOffline ? (
-                <div className="rounded-2xl p-4 mb-4 bg-white/[0.04] border border-white/10 text-center">
-                  <p className="text-xs font-semibold text-slate-300">
-                    No songs available offline
-                  </p>
-                  <p className="text-[11px] text-slate-500 mt-1">
-                    Bot games work 100% offline.
-                  </p>
-                </div>
-              ) : loadingTracks ? (
-                <div className="rounded-2xl p-4 mb-4 bg-white/[0.04] border border-white/10 text-center">
-                  <p className="text-xs text-slate-400">Loading songs...</p>
+              {loadingTracks ? (
+                <div className="rounded-2xl p-5 mb-4 bg-white/[0.04] border border-white/10 text-center">
+                  <p className="text-xs text-slate-300">Loading...</p>
                 </div>
               ) : !hasSongs ? (
-                <div className="rounded-2xl p-4 mb-4 bg-white/[0.04] border border-white/10 text-center">
-                  <p className="text-xs font-semibold text-slate-300">No songs added yet</p>
-                  <p className="text-[11px] text-slate-500 mt-1">
-                    Upload MP3s to the public <code className="text-slate-300">songs</code> bucket.
-                  </p>
+                <div className="rounded-2xl p-5 mb-4 bg-white/[0.04] border border-white/10 flex flex-col items-center justify-center gap-2 text-center">
+                  <Music className="w-5 h-5 text-slate-400" />
+                  <p className="text-xs font-medium text-slate-300">No songs available</p>
                 </div>
               ) : (
                 <>
-                  {/* Now Playing */}
                   <div className="rounded-2xl p-3.5 mb-3 bg-white/[0.04] border border-white/10">
                     <p className="text-xs font-semibold text-white truncate">
-                      {musicDisabled ? 'Music Muted / Disabled' : currentTrack?.name}
+                      {musicDisabled ? 'Audio Muted' : currentTrack?.name}
                     </p>
                     <p className="text-[10px] text-slate-400 mt-0.5">
-                      Track {trackIndex + 1} of {tracks.length}
+                      {trackIndex + 1} / {tracks.length}
                     </p>
                   </div>
 
-                  {/* Seek / Progress Bar */}
                   <div className="mb-3">
                     <input
                       type="range"
@@ -150,7 +129,6 @@ export default function FloatingControls() {
                     </div>
                   </div>
 
-                  {/* Transport Controls */}
                   <div className="flex items-center justify-center gap-4 mb-4">
                     <button
                       onClick={prevTrack}
@@ -184,7 +162,6 @@ export default function FloatingControls() {
                     </button>
                   </div>
 
-                  {/* Track List */}
                   <div className="max-h-28 overflow-y-auto no-scrollbar space-y-1 mb-4">
                     {tracks.map((t, idx) => (
                       <button
@@ -203,7 +180,6 @@ export default function FloatingControls() {
                 </>
               )}
 
-              {/* Volume Slider */}
               <div className="flex items-center gap-3 mb-4">
                 {volume === 0 || musicDisabled ? (
                   <VolumeX className="w-4 h-4 text-slate-400 shrink-0" />
@@ -226,7 +202,6 @@ export default function FloatingControls() {
                 </span>
               </div>
 
-              {/* Mute / Disable Toggle */}
               <button
                 onClick={stopAndDisable}
                 className={`w-full py-2.5 px-3 rounded-xl text-xs font-semibold flex items-center justify-between transition ${
@@ -235,7 +210,7 @@ export default function FloatingControls() {
                     : 'bg-white/10 text-slate-200 border border-white/10 hover:bg-white/15'
                 }`}
               >
-                <span>{musicDisabled ? 'Enable Music' : 'Mute & Disable Music'}</span>
+                <span>{musicDisabled ? 'Unmute Music' : 'Mute Music'}</span>
                 <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md bg-black/30">
                   {musicDisabled ? 'OFF' : 'ON'}
                 </span>

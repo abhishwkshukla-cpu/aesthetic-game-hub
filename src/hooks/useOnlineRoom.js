@@ -98,7 +98,7 @@ export function useOnlineRoom() {
 
   const createRoom = async (gameType, playerName) => {
     if (!isSupabaseConfigured || !supabase) {
-      setError('Supabase is not configured. Add VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY to .env.');
+      setError('Online multiplayer is currently unavailable. Try Solo practice!');
       return null;
     }
     setLoading(true);
@@ -148,7 +148,7 @@ export function useOnlineRoom() {
 
   const joinRoom = async (code, playerName) => {
     if (!isSupabaseConfigured || !supabase) {
-      setError('Supabase is not configured. Add VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY to .env.');
+      setError('Online multiplayer is currently unavailable. Try Solo practice!');
       return false;
     }
     setLoading(true);
