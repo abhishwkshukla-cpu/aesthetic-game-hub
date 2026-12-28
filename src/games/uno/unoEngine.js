@@ -95,6 +95,7 @@ export function createInitialUnoState(playersList) {
     direction: 1,
     hasDrawnThisTurn: false,
     unoCalled: {},
+    unoPendingPlayerId: null,
     winnerId: null,
     lastAction: `${playersList[0].name}'s turn`,
   };
@@ -140,7 +141,7 @@ export function applyUnoPlay(state, playerId, cardId, chosenColor = null) {
   const topCard = state.discardPile[state.discardPile.length - 1];
   if (!isCardPlayable(card, topCard, state.activeColor)) return state;
 
-  let nextHand = hand.filter((c) => c.id !== cardId);
+  const nextHand = hand.filter((c) => c.id !== cardId);
   let nextDeck = [...state.deck];
   let nextDiscard = [...state.discardPile, card];
   let nextDirection = state.direction;
@@ -149,33 +150,47 @@ export function applyUnoPlay(state, playerId, cardId, chosenColor = null) {
   let step = 1;
   let actionMsg = `${currentPlayer.name} played ${card.value.toUpperCase()}`;
 
+  const nextHands = { ...state.hands, [playerId]: nextHand };
   const nextUnoCalled = { ...state.unoCalled };
-  if (nextHand.length === 1 && !nextUnoCalled[playerId]) {
-    const res = drawFromDeck(nextDeck, nextDiscard, 2);
-    nextHand = [...nextHand, ...res.drawn];
-    nextDeck = res.deck;
-    nextDiscard = res.discardPile;
-    actionMsg = `${currentPlayer.name} forgot UNO! (+2 penalty)`;
-  }
 
-  if (nextHand.length !== 1) {
-    nextUnoCalled[playerId] = false;
+  // If a previous player was at 1 card and didn't call UNO! before the next move, apply +2 penalty
+  if (
+    state.unoPendingPlayerId &&
+    state.unoPendingPlayerId !== playerId &&
+    !nextUnoCalled[state.unoPendingPlayerId] &&
+    (nextHands[state.unoPendingPlayerId]?.length || 0) === 1
+  ) {
+    const pen = drawFromDeck(nextDeck, nextDiscard, 2);
+    nextHands[state.unoPendingPlayerId] = [
+      ...(nextHands[state.unoPendingPlayerId] || []),
+      ...pen.drawn,
+    ];
+    nextDeck = pen.deck;
+    nextDiscard = pen.discardPile;
   }
 
   if (nextHand.length === 0) {
     return {
       ...state,
-      hands: { ...state.hands, [playerId]: nextHand },
+      hands: nextHands,
       deck: nextDeck,
       discardPile: nextDiscard,
       activeColor: nextColor,
       hasDrawnThisTurn: false,
+      unoPendingPlayerId: null,
       winnerId: playerId,
       lastAction: `${currentPlayer.name} wins Uno!`,
     };
   }
 
-  const nextHands = { ...state.hands, [playerId]: nextHand };
+  // Strict 1-card UNO! rule: becomes pending ONLY when hand drops to 1 card
+  let nextPendingUno = null;
+  if (nextHand.length === 1) {
+    nextUnoCalled[playerId] = false;
+    nextPendingUno = playerId;
+  } else {
+    nextUnoCalled[playerId] = false;
+  }
 
   if (card.value === 'reverse') {
     if (playerCount === 2) {
@@ -195,6 +210,7 @@ export function applyUnoPlay(state, playerId, cardId, chosenColor = null) {
     nextHands[victim.id] = [...(nextHands[victim.id] || []), ...res.drawn];
     nextDeck = res.deck;
     nextDiscard = res.discardPile;
+    if (victim.id === nextPendingUno) nextPendingUno = null;
     step = 2;
     actionMsg = `${currentPlayer.name} hit ${victim.name} with +2!`;
   } else if (card.value === 'wild4') {
@@ -204,6 +220,7 @@ export function applyUnoPlay(state, playerId, cardId, chosenColor = null) {
     nextHands[victim.id] = [...(nextHands[victim.id] || []), ...res.drawn];
     nextDeck = res.deck;
     nextDiscard = res.discardPile;
+    if (victim.id === nextPendingUno) nextPendingUno = null;
     step = 2;
     actionMsg = `${currentPlayer.name} played Wild +4 (${COLOR_STYLES[nextColor].label}) on ${victim.name}!`;
   } else if (card.value === 'wild') {
@@ -222,6 +239,7 @@ export function applyUnoPlay(state, playerId, cardId, chosenColor = null) {
     direction: nextDirection,
     hasDrawnThisTurn: false,
     unoCalled: nextUnoCalled,
+    unoPendingPlayerId: nextPendingUno,
     lastAction: actionMsg,
   };
 }
@@ -241,6 +259,8 @@ export function applyUnoDraw(state, playerId) {
     discardPile: res.discardPile,
     hasDrawnThisTurn: true,
     unoCalled: { ...state.unoCalled, [playerId]: false },
+    unoPendingPlayerId:
+      state.unoPendingPlayerId === playerId ? null : state.unoPendingPlayerId,
     lastAction: `${currentPlayer.name} drew a card`,
   };
 }
@@ -258,6 +278,27 @@ export function applyUnoPass(state, playerId) {
     currentTurn: nextTurn,
     hasDrawnThisTurn: false,
     lastAction: `${currentPlayer.name} passed turn`,
+  };
+}
+
+export function applyUnoPenaltyCatch(state, targetPlayerId) {
+  if (state.winnerId) return state;
+  if (state.unoPendingPlayerId !== targetPlayerId || state.unoCalled?.[targetPlayerId]) {
+    return state;
+  }
+  const target = state.players.find((p) => p.id === targetPlayerId);
+  if (!target) return state;
+
+  const res = drawFromDeck(state.deck, state.discardPile, 2);
+  const nextHand = [...(state.hands[targetPlayerId] || []), ...res.drawn];
+
+  return {
+    ...state,
+    hands: { ...state.hands, [targetPlayerId]: nextHand },
+    deck: res.deck,
+    discardPile: res.discardPile,
+    unoPendingPlayerId: null,
+    lastAction: `Caught ${target.name} without UNO! (+2 cards)`,
   };
 }
 
@@ -283,7 +324,6 @@ export function pickAIMove(state, aiPlayerId) {
     type: 'play',
     cardId: chosen.id,
     chosenColor: chosen.color === 'wild' ? bestColor : null,
-    shouldCallUno: hand.length === 2,
   };
 }
 

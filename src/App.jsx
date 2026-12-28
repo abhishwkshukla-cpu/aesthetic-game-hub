@@ -78,8 +78,8 @@ function AppShell() {
     setScreen('game');
   };
 
-  const handleCreateOnlineRoom = async (gameId) => {
-    const code = await online.createRoom(gameId, playerName);
+  const handleCreateOnlineRoom = async (gameId, maxPlayers) => {
+    const code = await online.createRoom(gameId, playerName, maxPlayers);
     if (code) setScreen('lobby');
   };
 
@@ -125,7 +125,7 @@ function AppShell() {
   return (
     <div className="relative min-h-screen w-full overflow-x-hidden isolate">
       <DynamicBackground showSceneCharacters={screen === 'landing'} isGameplay={screen === 'game'} />
-      <FloatingControls isLightPaper={screen === 'game'} />
+      <FloatingControls isLightPaper={false} />
 
       <div className="relative z-10">
       {screen === 'landing' && (

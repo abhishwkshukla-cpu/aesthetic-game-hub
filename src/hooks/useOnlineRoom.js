@@ -96,7 +96,7 @@ export function useOnlineRoom() {
     };
   }, [room?.code]);
 
-  const createRoom = async (gameType, playerName) => {
+  const createRoom = async (gameType, playerName, customMaxPlayers = null) => {
     if (!isSupabaseConfigured || !supabase) {
       setError('Online multiplayer is currently unavailable. Try Solo practice!');
       return null;
@@ -106,6 +106,8 @@ export function useOnlineRoom() {
     try {
       const code = generateRoomCode();
       const meta = getGameMeta(gameType);
+      const maxPlayers =
+        gameType === 'uno' && customMaxPlayers ? customMaxPlayers : meta.maxPlayers;
 
       const { data: roomData, error: roomErr } = await supabase
         .from('rooms')
@@ -114,7 +116,7 @@ export function useOnlineRoom() {
           game_type: gameType,
           status: 'waiting',
           host_id: localPlayerId,
-          max_players: meta.maxPlayers,
+          max_players: maxPlayers,
         })
         .select()
         .single();
@@ -176,7 +178,7 @@ export function useOnlineRoom() {
       const alreadyIn = existingPlayers?.find((p) => p.player_id === localPlayerId);
       if (!alreadyIn) {
         if ((existingPlayers?.length || 0) >= roomData.max_players) {
-          setError('Room is full.');
+          setError('Lobby is full.');
           return false;
         }
         const nextSeat = existingPlayers?.length || 0;

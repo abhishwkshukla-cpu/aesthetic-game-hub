@@ -102,24 +102,24 @@ export default function DynamicBackground({ showSceneCharacters = true, isGamepl
     }));
   }, []);
 
-  // Warm Grayish-Yellowish Sketchy Paper Background (Active Gameplay Only)
+  // Dark Sketchy Gray-Black Matte Surface (Active Gameplay Only)
   if (isGameplay) {
     return (
       <div
-        className="fixed inset-0 z-0 overflow-hidden pointer-events-none select-none bg-[#E6E1D3]"
+        className="fixed inset-0 z-0 overflow-hidden pointer-events-none select-none bg-[#1C1F24]"
         style={{
           backgroundImage:
-            'radial-gradient(circle at center, #EDE8DC 0%, #E0DAC9 65%, #D2CAB7 100%)',
+            'radial-gradient(circle at center, #2A2E35 0%, #1C1F24 65%, #121417 100%)',
         }}
       >
-        {/* Lightweight sketchy paper crosshatch & grain overlay */}
+        {/* Subtle matte paper/sketch grain overlay */}
         <div
-          className="absolute inset-0 opacity-[0.07]"
+          className="absolute inset-0 opacity-[0.06]"
           style={{
             backgroundImage: `
-              repeating-linear-gradient(0deg, rgba(31,36,43,0.35) 0px, rgba(31,36,43,0.35) 1px, transparent 1px, transparent 22px),
-              repeating-linear-gradient(90deg, rgba(31,36,43,0.25) 0px, rgba(31,36,43,0.25) 1px, transparent 1px, transparent 22px),
-              repeating-linear-gradient(45deg, rgba(31,36,43,0.18) 0px, rgba(31,36,43,0.18) 1px, transparent 1px, transparent 9px)
+              repeating-linear-gradient(0deg, rgba(255,255,255,0.28) 0px, rgba(255,255,255,0.28) 1px, transparent 1px, transparent 22px),
+              repeating-linear-gradient(90deg, rgba(255,255,255,0.2) 0px, rgba(255,255,255,0.2) 1px, transparent 1px, transparent 22px),
+              repeating-linear-gradient(45deg, rgba(0,0,0,0.45) 0px, rgba(0,0,0,0.45) 1px, transparent 1px, transparent 9px)
             `,
           }}
         />

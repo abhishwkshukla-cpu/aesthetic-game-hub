@@ -318,11 +318,11 @@ export default function BrainDiceGame({
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center px-3 sm:px-6 pt-14 pb-6 max-w-2xl mx-auto text-[#1F242B]">
+    <div className="min-h-screen w-full flex flex-col items-center justify-center px-3 sm:px-6 pt-14 pb-6 max-w-2xl mx-auto text-[#F1F5F9]">
       <div className="w-full flex items-center justify-between mb-4 pr-12">
         <button
           onClick={onExit}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold bg-white/70 border border-black/15 text-[#1F242B] hover:bg-white transition active:scale-95 shadow-sm"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold bg-white/10 border border-white/15 text-[#F1F5F9] hover:bg-white/15 transition active:scale-95"
         >
           <ArrowLeft className="w-4 h-4" /> Exit
         </button>
@@ -331,9 +331,9 @@ export default function BrainDiceGame({
           animate={rollingDie ? { rotate: [0, 180, 360], scale: [1, 1.15, 1] } : {}}
           onClick={handleRollDice}
           disabled={!isMyTurn}
-          className="px-4 py-2 rounded-full text-xs font-bold bg-white/70 border border-black/15 text-[#1F242B] flex items-center gap-2 transition active:scale-95 shadow-sm"
+          className="px-4 py-2 rounded-full text-xs font-bold bg-white/10 border border-white/15 text-[#F1F5F9] flex items-center gap-2 transition active:scale-95"
         >
-          <Dices className="w-4 h-4 text-amber-600" />
+          <Dices className="w-4 h-4 text-amber-400" />
           <span>Multiplier: {state.diceMultiplier}x</span>
         </motion.button>
       </div>
@@ -344,24 +344,24 @@ export default function BrainDiceGame({
           return (
             <div
               key={p.id}
-              className={`rounded-2xl p-3.5 bg-white/70 border flex items-center justify-between transition shadow-sm ${
-                isActive ? 'border-[#1F242B] ring-2 ring-[#1F242B]/25 scale-[1.02]' : 'border-black/15 opacity-80'
+              className={`rounded-2xl p-3.5 bg-white/[0.07] border flex items-center justify-between transition ${
+                isActive ? 'border-white/60 ring-2 ring-white/20 scale-[1.02]' : 'border-white/15 opacity-75'
               }`}
             >
               <div>
-                <p className="text-xs font-bold text-[#1F242B] truncate">{p.name}</p>
-                <div className="flex items-center gap-1 text-[11px] text-slate-600 mt-0.5">
-                  <Flame className="w-3 h-3 text-amber-600" />
+                <p className="text-xs font-bold text-[#F1F5F9] truncate">{p.name}</p>
+                <div className="flex items-center gap-1 text-[11px] text-slate-400 mt-0.5">
+                  <Flame className="w-3 h-3 text-amber-400" />
                   <span>Streak {state.streaks[p.id] || 0}</span>
                 </div>
               </div>
-              <span className="text-2xl font-black text-[#1F242B]">{state.scores[p.id] || 0}</span>
+              <span className="text-2xl font-black text-[#F1F5F9]">{state.scores[p.id] || 0}</span>
             </div>
           );
         })}
       </div>
 
-      <div className="mb-4 px-4 py-2 rounded-full text-xs font-bold bg-white/75 border border-black/15 text-[#1F242B] text-center shadow-sm">
+      <div className="mb-4 px-4 py-2 rounded-full text-xs font-bold bg-white/10 border border-white/15 text-[#F1F5F9] text-center">
         {state.phase === 'memorize'
           ? `Memorize the dice! Hiding in ${memorizeCountdown}s...`
           : state.lastAction}

@@ -161,15 +161,17 @@ export default function GameHub({
   onlineLoading,
 }) {
   const [joinCode, setJoinCode] = useState('');
-  const [unoBotCount, setUnoBotCount] = useState(2);
+  const [playerCount, setPlayerCount] = useState(2);
   const [hoveredGame, setHoveredGame] = useState(null);
+
+  const visibleGames = playerCount > 2 ? GAMES.filter((g) => g.id === 'uno') : GAMES;
 
   const handleCardClick = (gameId) => {
     if (mode === 'online') {
-      onCreateOnlineRoom(gameId);
+      onCreateOnlineRoom(gameId, gameId === 'uno' ? playerCount : 2);
     } else {
       onLaunchBotGame(gameId, {
-        playerCount: gameId === 'uno' ? unoBotCount : 2,
+        playerCount: gameId === 'uno' ? playerCount : 2,
       });
     }
   };
@@ -242,31 +244,33 @@ export default function GameHub({
           </div>
         )}
 
-        {/* Uno Bot Player Count Selector */}
-        {mode === 'ai' && (
-          <div className="mb-5 rounded-2xl px-4 py-3 glass-panel flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs font-semibold text-slate-300">Uno Match Size:</span>
-            <div className="flex items-center gap-2">
-              {[2, 3, 4].map((count) => (
-                <button
-                  key={count}
-                  onClick={() => setUnoBotCount(count)}
-                  className={`px-3 py-1 rounded-xl text-xs font-bold transition ${
-                    unoBotCount === count
-                      ? 'bg-white text-[#0B0D12]'
-                      : 'bg-white/10 text-slate-300 hover:bg-white/15'
-                  }`}
-                >
-                  {count}P
-                </button>
-              ))}
-            </div>
+        {/* Player Count Selector (Both Online & Bot Modes) */}
+        <div className="mb-5 rounded-2xl px-4 py-3 glass-panel flex flex-wrap items-center justify-between gap-3">
+          <span className="text-xs font-semibold text-slate-300">Players:</span>
+          <div className="flex items-center gap-2">
+            {[2, 3, 4].map((count) => (
+              <button
+                key={count}
+                onClick={() => setPlayerCount(count)}
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
+                  playerCount === count
+                    ? 'bg-white text-[#0B0D12]'
+                    : 'bg-white/10 text-slate-300 hover:bg-white/15'
+                }`}
+              >
+                {count}P
+              </button>
+            ))}
           </div>
-        )}
+        </div>
 
-        {/* 3 Animated Game Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {GAMES.map((game, idx) => {
+        {/* Animated Game Cards */}
+        <div
+          className={`grid gap-5 ${
+            visibleGames.length === 1 ? 'grid-cols-1 max-w-sm mx-auto' : 'grid-cols-1 md:grid-cols-3'
+          }`}
+        >
+          {visibleGames.map((game, idx) => {
             const isHovered = hoveredGame === game.id;
             return (
               <motion.div
@@ -283,9 +287,31 @@ export default function GameHub({
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <h2 className="text-lg font-bold text-white">{game.name}</h2>
-                    <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/10 text-slate-300">
-                      Max {game.maxPlayers}P
-                    </span>
+                    {game.id === 'uno' ? (
+                      <div
+                        className="flex items-center gap-1 bg-white/10 p-0.5 rounded-full"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {[2, 3, 4].map((c) => (
+                          <button
+                            key={c}
+                            type="button"
+                            onClick={() => setPlayerCount(c)}
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold transition ${
+                              playerCount === c
+                                ? 'bg-white text-[#0B0D12]'
+                                : 'text-slate-300 hover:text-white'
+                            }`}
+                          >
+                            {c}P
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/10 text-slate-300">
+                        2P
+                      </span>
+                    )}
                   </div>
 
                   {/* Live Animated Visual Area */}
