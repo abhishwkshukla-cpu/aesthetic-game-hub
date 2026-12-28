@@ -1,37 +1,27 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Users, Bot, Globe, Play, Hash } from 'lucide-react';
-import { useTheme } from '../contexts/ThemeContext';
+import { ArrowLeft, Bot, Globe, Play, Hash } from 'lucide-react';
 import { GAMES } from '../lib/gameRegistry';
 
 export default function GameHub({
-  mode, // 'online' | 'offline' | 'ai'
+  mode, // 'online' | 'ai'
   playerName,
   onBack,
-  onLaunchOfflineGame,
+  onLaunchBotGame,
   onCreateOnlineRoom,
   onJoinOnlineRoom,
   onlineError,
   onlineLoading,
 }) {
-  const { isNight } = useTheme();
   const [joinCode, setJoinCode] = useState('');
-  const [unoPlayerCount, setUnoPlayerCount] = useState(2);
-
-  const modeLabel =
-    mode === 'online'
-      ? 'Online Multiplayer Hub'
-      : mode === 'offline'
-      ? 'Offline Pass & Play Hub'
-      : 'Solo vs Robot AI Hub';
+  const [unoBotCount, setUnoBotCount] = useState(2);
 
   const handleCardClick = (gameId) => {
     if (mode === 'online') {
       onCreateOnlineRoom(gameId);
     } else {
-      onLaunchOfflineGame(gameId, {
-        isAI: mode === 'ai',
-        playerCount: gameId === 'uno' ? unoPlayerCount : 2,
+      onLaunchBotGame(gameId, {
+        playerCount: gameId === 'uno' ? unoBotCount : 2,
       });
     }
   };
@@ -43,59 +33,54 @@ export default function GameHub({
         <div className="flex items-center justify-between mb-6">
           <button
             onClick={onBack}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold glass-panel transition active:scale-95 ${
-              isNight ? 'glass-night hover:bg-white/10' : 'glass-day hover:bg-white/80'
-            }`}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold glass-panel hover:bg-white/10 transition active:scale-95"
           >
             <ArrowLeft className="w-4 h-4" />
             Back
           </button>
 
-          <div
-            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold glass-panel flex items-center gap-2 ${
-              isNight ? 'glass-night' : 'glass-day'
-            }`}
-          >
-            {mode === 'online' && <Globe className="w-3.5 h-3.5 text-cyan-400" />}
-            {mode === 'offline' && <Users className="w-3.5 h-3.5 text-rose-400" />}
-            {mode === 'ai' && <Bot className="w-3.5 h-3.5 text-amber-400" />}
-            <span>{modeLabel}</span>
+          <div className="px-3.5 py-1.5 rounded-full text-xs font-semibold glass-panel flex items-center gap-2">
+            {mode === 'online' ? (
+              <>
+                <Globe className="w-3.5 h-3.5 text-slate-300" />
+                <span>Play Online</span>
+              </>
+            ) : (
+              <>
+                <Bot className="w-3.5 h-3.5 text-slate-300" />
+                <span>Play with Bot (Offline)</span>
+              </>
+            )}
           </div>
         </div>
 
-        {/* Join Room Box for Online Mode */}
+        {/* Join Room Box for Online Mode Only */}
         {mode === 'online' && (
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className={`mb-6 rounded-3xl p-4 sm:p-5 glass-panel flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 ${
-              isNight ? 'glass-night' : 'glass-day'
-            }`}
+            className="mb-6 rounded-2xl p-4 sm:p-5 glass-panel flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3"
           >
             <div>
-              <h3 className="text-sm font-bold">Have an Invite Code?</h3>
-              <p className="text-xs opacity-70">Enter a 6-character room code to join friends.</p>
+              <h3 className="text-sm font-bold text-white">Have an Invite Code?</h3>
+              <p className="text-xs text-slate-400">Enter a 6-character room code to join friends.</p>
             </div>
             <div className="flex items-center gap-2">
-              <div
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border ${
-                  isNight ? 'bg-black/25 border-white/15' : 'bg-white/70 border-slate-200'
-                }`}
-              >
-                <Hash className="w-4 h-4 opacity-50" />
+              <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl border bg-black/30 border-white/15">
+                <Hash className="w-4 h-4 text-slate-400" />
                 <input
                   type="text"
                   maxLength={6}
                   value={joinCode}
                   onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                   placeholder="ABC123"
-                  className="w-24 bg-transparent text-sm font-mono font-bold tracking-widest uppercase outline-none"
+                  className="w-24 bg-transparent text-sm font-mono font-bold tracking-widest uppercase outline-none text-white"
                 />
               </div>
               <button
                 disabled={joinCode.trim().length < 4 || onlineLoading}
                 onClick={() => onJoinOnlineRoom(joinCode)}
-                className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 text-white text-xs font-bold shadow-md disabled:opacity-40 transition active:scale-95"
+                className="px-4 py-2.5 rounded-xl bg-white text-[#0B0D12] text-xs font-bold shadow-md disabled:opacity-40 transition active:scale-95"
               >
                 {onlineLoading ? 'Joining...' : 'Join Room'}
               </button>
@@ -103,36 +88,29 @@ export default function GameHub({
           </motion.div>
         )}
 
-        {onlineError && (
-          <div className="mb-5 rounded-2xl p-3.5 bg-rose-500/20 border border-rose-500/40 text-rose-200 text-xs font-medium">
+        {/* Only show Supabase errors in Online Mode — never in Play with Bot */}
+        {mode === 'online' && onlineError && (
+          <div className="mb-5 rounded-2xl p-3.5 bg-rose-500/15 border border-rose-500/30 text-rose-200 text-xs font-medium">
             {onlineError}
           </div>
         )}
 
-        {/* Uno Player Count Selector (for Offline/AI) */}
-        {mode !== 'online' && (
-          <div
-            className={`mb-5 rounded-2xl px-4 py-3 glass-panel flex flex-wrap items-center justify-between gap-3 ${
-              isNight ? 'glass-night' : 'glass-day'
-            }`}
-          >
-            <span className="text-xs font-semibold">
-              {mode === 'offline' ? 'Uno Pass & Play Players:' : 'Uno Robot Match Players:'}
-            </span>
+        {/* Uno Bot Player Count Selector */}
+        {mode === 'ai' && (
+          <div className="mb-5 rounded-2xl px-4 py-3 glass-panel flex flex-wrap items-center justify-between gap-3">
+            <span className="text-xs font-semibold text-slate-300">Uno Match Size:</span>
             <div className="flex items-center gap-2">
               {[2, 3, 4].map((count) => (
                 <button
                   key={count}
-                  onClick={() => setUnoPlayerCount(count)}
+                  onClick={() => setUnoBotCount(count)}
                   className={`px-3 py-1 rounded-xl text-xs font-bold transition ${
-                    unoPlayerCount === count
-                      ? 'bg-indigo-500 text-white shadow'
-                      : isNight
-                      ? 'bg-white/10 hover:bg-white/20'
-                      : 'bg-slate-900/10 hover:bg-slate-900/20'
+                    unoBotCount === count
+                      ? 'bg-white text-[#0B0D12]'
+                      : 'bg-white/10 text-slate-300 hover:bg-white/15'
                   }`}
                 >
-                  {count}P
+                  {count}P ({count - 1} {count - 1 === 1 ? 'Bot' : 'Bots'})
                 </button>
               ))}
             </div>
@@ -144,47 +122,39 @@ export default function GameHub({
           {GAMES.map((game, idx) => (
             <motion.div
               key={game.id}
-              initial={{ opacity: 0, y: 18 }}
+              initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: idx * 0.08 }}
-              className={`rounded-3xl p-6 glass-panel flex flex-col justify-between ${
-                isNight ? 'glass-night' : 'glass-day'
-              }`}
+              transition={{ delay: idx * 0.07 }}
+              className="rounded-3xl p-6 glass-panel flex flex-col justify-between hover:border-white/20 transition"
             >
               <div>
                 <div className="flex items-center justify-between mb-4">
-                  <span
-                    className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${game.gradient} flex items-center justify-center text-2xl shadow-lg`}
-                  >
+                  <span className="w-12 h-12 rounded-2xl bg-white/10 border border-white/10 flex items-center justify-center text-2xl">
                     {game.emoji}
                   </span>
-                  <span
-                    className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${
-                      isNight ? 'bg-white/10' : 'bg-slate-900/10'
-                    }`}
-                  >
+                  <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-white/10 text-slate-300">
                     Max {game.maxPlayers}P
                   </span>
                 </div>
 
-                <h2 className="text-xl font-extrabold mb-1.5">{game.name}</h2>
-                <p className="text-xs opacity-75 leading-relaxed mb-6">{game.tagline}</p>
+                <h2 className="text-xl font-bold text-white mb-1.5">{game.name}</h2>
+                <p className="text-xs text-slate-400 leading-relaxed mb-6">{game.tagline}</p>
               </div>
 
               <button
-                disabled={onlineLoading}
+                disabled={mode === 'online' && onlineLoading}
                 onClick={() => handleCardClick(game.id)}
-                className={`w-full py-3 rounded-2xl bg-gradient-to-r ${game.gradient} text-white text-xs font-bold shadow-lg flex items-center justify-center gap-2 transition active:scale-95 disabled:opacity-50`}
+                className="w-full py-3 rounded-2xl bg-white text-[#0B0D12] hover:bg-slate-200 text-xs font-bold flex items-center justify-center gap-2 transition active:scale-95 disabled:opacity-50"
               >
-                <Play className="w-4 h-4 fill-current" />
-                {mode === 'online' ? 'Create Lobby' : 'Play Now'}
+                <Play className="w-3.5 h-3.5 fill-current" />
+                {mode === 'online' ? 'Create Lobby' : 'Play vs Bot'}
               </button>
             </motion.div>
           ))}
         </div>
 
-        <p className="text-center text-[11px] opacity-60 mt-6">
-          Playing as <span className="font-bold">{playerName || 'Guest'}</span>
+        <p className="text-center text-[11px] text-slate-500 mt-6">
+          Playing as <span className="font-semibold text-slate-300">{playerName || 'Player 1'}</span>
         </p>
       </div>
     </div>

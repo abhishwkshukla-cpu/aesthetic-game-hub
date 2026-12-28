@@ -8,6 +8,8 @@
     height: 100%;
     margin: 0;
     padding: 0;
+    background-color: #0B0D12;
+    color: #F8FAFC;
     overflow-x: hidden;
     -webkit-tap-highlight-color: transparent;
   }
@@ -19,15 +21,7 @@
 
 @layer utilities {
   .glass-panel {
-    @apply backdrop-blur-xl border shadow-2xl;
-  }
-
-  .glass-night {
-    @apply bg-slate-900/45 border-white/15 text-slate-50 shadow-indigo-950/50;
-  }
-
-  .glass-day {
-    @apply bg-white/55 border-white/60 text-slate-800 shadow-sky-900/10;
+    @apply backdrop-blur-xl border shadow-2xl bg-[#12151E]/75 border-white/10 text-slate-100;
   }
 
   .no-scrollbar::-webkit-scrollbar {
@@ -37,4 +31,92 @@
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
+}
+
+@keyframes grassSway {
+  0%, 100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes grassSwayAlt {
+  0%, 100% {
+    transform: rotate(3deg);
+  }
+  50% {
+    transform: rotate(-6deg);
+  }
+}
+
+@keyframes gentleBreathe {
+  0%, 100% {
+    transform: translateY(0px) scaleY(1);
+  }
+  50% {
+    transform: translateY(-1.5px) scaleY(1.01);
+  }
+}
+
+@keyframes hairSway {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(3.5deg);
+  }
+}
+
+@keyframes shootingStar {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(-32deg);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.95;
+  }
+  35% {
+    transform: translate3d(-320px, 200px, 0) rotate(-32deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(-320px, 200px, 0) rotate(-32deg);
+    opacity: 0;
+  }
+}
+
+.animate-grass {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: grassSway 4.2s ease-in-out infinite;
+}
+
+.animate-grass-alt {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: grassSwayAlt 5.1s ease-in-out infinite;
+}
+
+.animate-breathe {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: gentleBreathe 4.5s ease-in-out infinite;
+}
+
+.animate-hair {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: hairSway 3.8s ease-in-out infinite;
+}
+
+.animate-shooting-star-1 {
+  animation: shootingStar 9s linear infinite;
+  animation-delay: 1.5s;
+}
+
+.animate-shooting-star-2 {
+  animation: shootingStar 13s linear infinite;
+  animation-delay: 6.5s;
 }

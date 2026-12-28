@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { PLAYLIST } from '../data/playlist';
+import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 
 const AudioContext = createContext(null);
 
@@ -9,8 +9,21 @@ const STORAGE_KEYS = {
   TRACK_INDEX: 'aetherplay_music_track_index',
 };
 
+const AUDIO_EXT_RE = /\.(mp3|wav|ogg|m4a|aac|flac|webm)$/i;
+
+function formatTrackName(filename) {
+  return filename
+    .replace(/\.[^/.]+$/, '')
+    .replace(/[-_]+/g, ' ')
+    .trim();
+}
+
 export function AudioProvider({ children }) {
   const audioRef = useRef(null);
+
+  const [tracks, setTracks] = useState([]);
+  const [loadingTracks, setLoadingTracks] = useState(false);
+  const [isOffline, setIsOffline] = useState(() => !navigator.onLine);
 
   const [musicDisabled, setMusicDisabled] = useState(() => {
     return localStorage.getItem(STORAGE_KEYS.DISABLED) === 'true';
@@ -23,45 +36,106 @@ export function AudioProvider({ children }) {
 
   const [trackIndex, setTrackIndex] = useState(() => {
     const saved = parseInt(localStorage.getItem(STORAGE_KEYS.TRACK_INDEX), 10);
-    return Number.isFinite(saved) && saved >= 0 && saved < PLAYLIST.length ? saved : 0;
+    return Number.isFinite(saved) && saved >= 0 ? saved : 0;
   });
 
   const [isPlaying, setIsPlaying] = useState(false);
-  const [audioError, setAudioError] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
 
-  // Initialize single Audio element
+  // Track online/offline status
   useEffect(() => {
-    const audio = new Audio();
-    audio.preload = 'none';
-    audio.volume = volume;
-    audioRef.current = audio;
-
-    const handleEnded = () => {
-      setTrackIndex((prev) => (prev + 1) % PLAYLIST.length);
-    };
-
-    const handleError = () => {
-      setAudioError(true);
-      setIsPlaying(false);
-    };
-
-    const handleCanPlay = () => {
-      setAudioError(false);
-    };
-
-    audio.addEventListener('ended', handleEnded);
-    audio.addEventListener('error', handleError);
-    audio.addEventListener('canplay', handleCanPlay);
-
+    const onOnline = () => setIsOffline(false);
+    const onOffline = () => setIsOffline(true);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
     return () => {
-      audio.pause();
-      audio.removeEventListener('ended', handleEnded);
-      audio.removeEventListener('error', handleError);
-      audio.removeEventListener('canplay', handleCanPlay);
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
     };
   }, []);
 
-  // Sync volume
+  // Fetch songs from Supabase Storage bucket 'songs'
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadSongs() {
+      if (!navigator.onLine || !isSupabaseConfigured || !supabase) {
+        setTracks([]);
+        return;
+      }
+
+      setLoadingTracks(true);
+      try {
+        const { data, error } = await supabase.storage.from('songs').list('', {
+          limit: 100,
+          sortBy: { column: 'name', order: 'asc' },
+        });
+
+        if (error || !data || cancelled) {
+          setTracks([]);
+          return;
+        }
+
+        const audioFiles = data.filter(
+          (item) => item.name && AUDIO_EXT_RE.test(item.name) && item.id !== null
+        );
+
+        const resolved = audioFiles.map((file) => {
+          const { data: pub } = supabase.storage.from('songs').getPublicUrl(file.name);
+          return {
+            id: file.id || file.name,
+            name: formatTrackName(file.name),
+            filename: file.name,
+            url: pub.publicUrl,
+          };
+        });
+
+        if (!cancelled) {
+          setTracks(resolved);
+          setTrackIndex((prev) => (prev < resolved.length ? prev : 0));
+        }
+      } catch {
+        if (!cancelled) setTracks([]);
+      } finally {
+        if (!cancelled) setLoadingTracks(false);
+      }
+    }
+
+    loadSongs();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOffline]);
+
+  // Initialize Audio element
+  useEffect(() => {
+    const audio = new Audio();
+    audio.preload = 'metadata';
+    audio.volume = volume;
+    audioRef.current = audio;
+
+    const handleTimeUpdate = () => setCurrentTime(audio.currentTime || 0);
+    const handleLoadedMetadata = () => setDuration(audio.duration || 0);
+    const handleEnded = () => {
+      setTrackIndex((prev) => (tracks.length > 0 ? (prev + 1) % tracks.length : 0));
+    };
+    const handleError = () => setIsPlaying(false);
+
+    audio.addEventListener('timeupdate', handleTimeUpdate);
+    audio.addEventListener('loadedmetadata', handleLoadedMetadata);
+    audio.addEventListener('ended', handleEnded);
+    audio.addEventListener('error', handleError);
+
+    return () => {
+      audio.pause();
+      audio.removeEventListener('timeupdate', handleTimeUpdate);
+      audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
+      audio.removeEventListener('ended', handleEnded);
+      audio.removeEventListener('error', handleError);
+    };
+  }, [tracks.length]);
+
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.volume = volume;
@@ -69,23 +143,22 @@ export function AudioProvider({ children }) {
     localStorage.setItem(STORAGE_KEYS.VOLUME, String(volume));
   }, [volume]);
 
-  // Sync track source
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.TRACK_INDEX, String(trackIndex));
     const audio = audioRef.current;
-    if (!audio) return;
+    if (!audio || tracks.length === 0) return;
 
-    const currentTrack = PLAYLIST[trackIndex];
-    if (audio.src !== currentTrack.url) {
-      audio.src = currentTrack.url;
-      setAudioError(false);
+    const current = tracks[trackIndex];
+    if (current && audio.src !== current.url) {
+      audio.src = current.url;
+      setCurrentTime(0);
+      setDuration(0);
       if (isPlaying && !musicDisabled) {
         audio.play().catch(() => setIsPlaying(false));
       }
     }
-  }, [trackIndex]);
+  }, [trackIndex, tracks]);
 
-  // Sync disabled state
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.DISABLED, String(musicDisabled));
     if (musicDisabled && audioRef.current) {
@@ -94,16 +167,16 @@ export function AudioProvider({ children }) {
     }
   }, [musicDisabled]);
 
+  const currentTrack = tracks[trackIndex] || null;
+
   const togglePlay = async () => {
-    if (musicDisabled) {
-      setMusicDisabled(false);
-    }
+    if (!currentTrack) return;
+    if (musicDisabled) setMusicDisabled(false);
+
     const audio = audioRef.current;
     if (!audio) return;
 
-    if (!audio.src) {
-      audio.src = PLAYLIST[trackIndex].url;
-    }
+    if (!audio.src) audio.src = currentTrack.url;
 
     if (isPlaying) {
       audio.pause();
@@ -112,26 +185,42 @@ export function AudioProvider({ children }) {
       try {
         await audio.play();
         setIsPlaying(true);
-        setAudioError(false);
       } catch {
-        setAudioError(true);
+        setIsPlaying(false);
+      }
+    }
+  };
+
+  const selectTrack = async (index) => {
+    if (index < 0 || index >= tracks.length) return;
+    if (musicDisabled) setMusicDisabled(false);
+    setTrackIndex(index);
+    setIsPlaying(true);
+    const audio = audioRef.current;
+    if (audio) {
+      audio.src = tracks[index].url;
+      try {
+        await audio.play();
+      } catch {
         setIsPlaying(false);
       }
     }
   };
 
   const nextTrack = () => {
-    setTrackIndex((prev) => (prev + 1) % PLAYLIST.length);
-    if (!musicDisabled && !isPlaying) {
-      setIsPlaying(true);
-    }
+    if (tracks.length === 0) return;
+    setTrackIndex((prev) => (prev + 1) % tracks.length);
   };
 
   const prevTrack = () => {
-    setTrackIndex((prev) => (prev - 1 + PLAYLIST.length) % PLAYLIST.length);
-    if (!musicDisabled && !isPlaying) {
-      setIsPlaying(true);
-    }
+    if (tracks.length === 0) return;
+    setTrackIndex((prev) => (prev - 1 + tracks.length) % tracks.length);
+  };
+
+  const seekTo = (timeSec) => {
+    if (!audioRef.current || !Number.isFinite(timeSec)) return;
+    audioRef.current.currentTime = timeSec;
+    setCurrentTime(timeSec);
   };
 
   const stopAndDisable = () => {
@@ -141,17 +230,22 @@ export function AudioProvider({ children }) {
   return (
     <AudioContext.Provider
       value={{
-        playlist: PLAYLIST,
-        currentTrack: PLAYLIST[trackIndex],
+        tracks,
+        currentTrack,
         trackIndex,
+        loadingTracks,
+        isOffline,
         isPlaying,
+        currentTime,
+        duration,
         volume,
         setVolume,
         musicDisabled,
-        audioError,
         togglePlay,
+        selectTrack,
         nextTrack,
         prevTrack,
+        seekTo,
         stopAndDisable,
       }}
     >

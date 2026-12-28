@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Chess } from 'chess.js';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, RotateCcw, Sparkles, Crown } from 'lucide-react';
-import { useTheme } from '../../contexts/ThemeContext';
+import { ArrowLeft, RotateCcw, Sparkles, Crown, Undo2, Flag, ArrowUpDown } from 'lucide-react';
 
 const PIECE_SYMBOLS = {
   wp: '♙',
@@ -25,6 +24,7 @@ export function createInitialChessState(playersList) {
   const chess = new Chess();
   return {
     fen: chess.fen(),
+    fenHistory: [chess.fen()],
     players: playersList, // [White, Black]
     lastMove: null,
     winner: null, // 'w' | 'b' | 'draw' | null
@@ -50,8 +50,8 @@ function getCapturedPieces(chess) {
     }
   }
 
-  const capturedByWhite = []; // black pieces missing
-  const capturedByBlack = []; // white pieces missing
+  const capturedByWhite = [];
+  const capturedByBlack = [];
 
   for (const type of ['q', 'r', 'b', 'n', 'p']) {
     for (let i = 0; i < start.b[type] - current.b[type]; i++) {
@@ -74,19 +74,14 @@ function pickBestChessAIMove(fen) {
   let bestScore = -Infinity;
 
   for (const move of moves) {
-    let score = Math.random() * 15; // slight variety
-    if (move.captured) {
-      score += PIECE_VALUES[move.captured] || 100;
-    }
-    if (move.promotion) {
-      score += PIECE_VALUES[move.promotion] || 800;
-    }
-    // Center control bonus
-    if (['d4', 'd5', 'e4', 'e5'].includes(move.to)) score += 35;
+    let score = Math.random() * 12;
+    if (move.captured) score += PIECE_VALUES[move.captured] || 100;
+    if (move.promotion) score += PIECE_VALUES[move.promotion] || 800;
+    if (['d4', 'd5', 'e4', 'e5'].includes(move.to)) score += 30;
 
     chess.move(move);
     if (chess.isCheckmate()) score += 100000;
-    else if (chess.inCheck()) score += 60;
+    else if (chess.inCheck()) score += 55;
     chess.undo();
 
     if (score > bestScore) {
@@ -99,21 +94,21 @@ function pickBestChessAIMove(fen) {
 }
 
 export default function ChessGame({
-  mode, // 'online' | 'offline' | 'ai'
+  mode, // 'online' | 'ai'
   playersList,
   localPlayerId,
   externalState,
   onPushState,
   onExit,
 }) {
-  const { isNight } = useTheme();
   const [localState, setLocalState] = useState(() =>
     mode === 'online' ? externalState : createInitialChessState(playersList)
   );
   const state = mode === 'online' ? externalState : localState;
 
   const [selectedSquare, setSelectedSquare] = useState(null);
-  const [pendingPromotion, setPendingPromotion] = useState(null); // { from, to }
+  const [pendingPromotion, setPendingPromotion] = useState(null);
+  const [manualFlip, setManualFlip] = useState(false);
 
   const commitState = (next) => {
     if (mode === 'online') {
@@ -124,7 +119,7 @@ export default function ChessGame({
   };
 
   const chess = useMemo(() => new Chess(state?.fen || undefined), [state?.fen]);
-  const turn = chess.turn(); // 'w' | 'b'
+  const turn = chess.turn();
   const whitePlayer = state?.players?.[0];
   const blackPlayer = state?.players?.[1];
   const currentPlayer = turn === 'w' ? whitePlayer : blackPlayer;
@@ -134,19 +129,16 @@ export default function ChessGame({
       ? whitePlayer?.id === localPlayerId
         ? 'w'
         : 'b'
-      : mode === 'ai'
-      ? 'w'
-      : turn;
+      : 'w';
 
   const isMyTurn = !state?.winner && turn === myColor && !currentPlayer?.isAI;
 
-  // Legal target squares for selected square
   const legalTargets = useMemo(() => {
     if (!selectedSquare) return [];
     return chess.moves({ square: selectedSquare, verbose: true });
   }, [chess, selectedSquare]);
 
-  // AI turn
+  // Bot move execution
   useEffect(() => {
     if (mode !== 'ai' || !state || state.winner) return;
     if (!currentPlayer?.isAI) return;
@@ -174,9 +166,18 @@ export default function ChessGame({
     if (nextChess.isCheckmate()) {
       winner = turn;
       statusText = `Checkmate! ${currentPlayer?.name} wins!`;
-    } else if (nextChess.isDraw() || nextChess.isStalemate()) {
+    } else if (nextChess.isStalemate()) {
       winner = 'draw';
-      statusText = 'Draw / Stalemate!';
+      statusText = 'Draw by Stalemate!';
+    } else if (nextChess.isThreefoldRepetition()) {
+      winner = 'draw';
+      statusText = 'Draw by Threefold Repetition!';
+    } else if (nextChess.isInsufficientMaterial()) {
+      winner = 'draw';
+      statusText = 'Draw by Insufficient Material!';
+    } else if (nextChess.isDraw()) {
+      winner = 'draw';
+      statusText = 'Draw (50-move rule)!';
     } else {
       const nextP = nextChess.turn() === 'w' ? whitePlayer : blackPlayer;
       statusText = nextChess.inCheck()
@@ -184,11 +185,14 @@ export default function ChessGame({
         : `${nextP?.name}'s turn`;
     }
 
+    const nextHistory = [...(state.fenHistory || [state.fen]), nextChess.fen()];
+
     setSelectedSquare(null);
     setPendingPromotion(null);
     commitState({
       ...state,
       fen: nextChess.fen(),
+      fenHistory: nextHistory,
       lastMove: { from, to },
       winner,
       statusText,
@@ -198,7 +202,6 @@ export default function ChessGame({
   const handleSquareClick = (squareName) => {
     if (!isMyTurn) return;
 
-    // If clicking a legal target from selectedSquare
     const targetMove = legalTargets.find((m) => m.to === squareName);
     if (selectedSquare && targetMove) {
       if (targetMove.promotion) {
@@ -217,6 +220,40 @@ export default function ChessGame({
     }
   };
 
+  const handleUndo = () => {
+    if (mode !== 'ai' || state.winner) return;
+    const hist = state.fenHistory || [];
+    // Undo both Bot's move and Player's move (or 1 move if Bot hasn't moved yet)
+    if (hist.length < 2) return;
+    const stepsBack = turn === 'w' && hist.length >= 3 ? 2 : 1;
+    const nextHistory = hist.slice(0, hist.length - stepsBack);
+    const prevFen = nextHistory[nextHistory.length - 1];
+
+    setSelectedSquare(null);
+    setPendingPromotion(null);
+    commitState({
+      ...state,
+      fen: prevFen,
+      fenHistory: nextHistory,
+      lastMove: null,
+      winner: null,
+      statusText: `${whitePlayer.name} (White) to move`,
+    });
+  };
+
+  const handleResign = () => {
+    if (state.winner) return;
+    const resigningPlayer = myColor === 'w' ? whitePlayer : blackPlayer;
+    const winningColor = myColor === 'w' ? 'b' : 'w';
+    const winnerPlayer = winningColor === 'w' ? whitePlayer : blackPlayer;
+
+    commitState({
+      ...state,
+      winner: winningColor,
+      statusText: `${resigningPlayer.name} resigned — ${winnerPlayer.name} wins!`,
+    });
+  };
+
   const handleRestart = () => {
     setSelectedSquare(null);
     setPendingPromotion(null);
@@ -225,43 +262,76 @@ export default function ChessGame({
 
   const { capturedByWhite, capturedByBlack } = getCapturedPieces(chess);
   const board = chess.board();
-  const flipBoard = mode === 'online' && myColor === 'b';
+  const baseFlip = mode === 'online' && myColor === 'b';
+  const flipBoard = manualFlip ? !baseFlip : baseFlip;
   const rows = flipBoard ? [...board].reverse() : board;
 
   const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
   const displayFiles = flipBoard ? [...files].reverse() : files;
 
+  const canUndo = mode === 'ai' && !state.winner && (state.fenHistory?.length || 0) >= 3 && isMyTurn;
+
   return (
     <div className="min-h-screen w-full flex flex-col items-center justify-center px-3 sm:px-6 pt-16 pb-6 max-w-3xl mx-auto">
-      {/* Header */}
-      <div className="w-full flex items-center justify-between mb-3">
+      {/* Top Action Bar */}
+      <div className="w-full flex flex-wrap items-center justify-between gap-2 mb-3">
         <button
           onClick={onExit}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold glass-panel transition active:scale-95 ${
-            isNight ? 'glass-night' : 'glass-day'
-          }`}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold glass-panel hover:bg-white/10 transition active:scale-95"
         >
           <ArrowLeft className="w-4 h-4" /> Exit
         </button>
 
-        <div
-          className={`px-4 py-1.5 rounded-full text-xs font-bold glass-panel ${
-            isNight ? 'glass-night' : 'glass-day'
-          }`}
-        >
+        <div className="px-4 py-1.5 rounded-full text-xs font-bold glass-panel">
           {state.statusText}
         </div>
       </div>
 
+      {/* Control Buttons Row */}
+      <div className="w-full flex flex-wrap items-center justify-center gap-2 mb-3">
+        <button
+          onClick={handleRestart}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold glass-panel hover:bg-white/10 transition active:scale-95"
+        >
+          <RotateCcw className="w-3.5 h-3.5" /> New Game
+        </button>
+
+        {mode === 'ai' && (
+          <button
+            onClick={handleUndo}
+            disabled={!canUndo}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold glass-panel hover:bg-white/10 disabled:opacity-40 transition active:scale-95"
+          >
+            <Undo2 className="w-3.5 h-3.5" /> Undo
+          </button>
+        )}
+
+        <button
+          onClick={() => setManualFlip((f) => !f)}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold glass-panel hover:bg-white/10 transition active:scale-95"
+        >
+          <ArrowUpDown className="w-3.5 h-3.5" /> Flip Board
+        </button>
+
+        {!state.winner && (
+          <button
+            onClick={handleResign}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold glass-panel text-rose-300 hover:bg-rose-500/20 transition active:scale-95"
+          >
+            <Flag className="w-3.5 h-3.5" /> Resign
+          </button>
+        )}
+      </div>
+
       {/* Top Player + Captured */}
-      <div
-        className={`w-full rounded-2xl px-4 py-2.5 mb-2.5 glass-panel flex items-center justify-between ${
-          isNight ? 'glass-night' : 'glass-day'
-        }`}
-      >
+      <div className="w-full rounded-2xl px-4 py-2.5 mb-2.5 glass-panel flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="w-3 h-3 rounded-full bg-slate-900 border border-white/40" />
-          <span className="text-xs font-bold">
+          <span
+            className={`w-3 h-3 rounded-full border ${
+              flipBoard ? 'bg-white border-slate-400' : 'bg-[#0B0D12] border-white/40'
+            }`}
+          />
+          <span className="text-xs font-bold text-white">
             {flipBoard ? whitePlayer?.name : blackPlayer?.name}
           </span>
         </div>
@@ -272,13 +342,9 @@ export default function ChessGame({
         </div>
       </div>
 
-      {/* Chess Board */}
-      <div
-        className={`w-full max-w-[440px] aspect-square rounded-2xl p-2 glass-panel shadow-2xl ${
-          isNight ? 'glass-night' : 'glass-day'
-        }`}
-      >
-        <div className="w-full h-full grid grid-cols-8 grid-rows-8 rounded-xl overflow-hidden border border-black/20">
+      {/* Matte Chess Board */}
+      <div className="w-full max-w-[440px] aspect-square rounded-2xl p-2 glass-panel shadow-2xl">
+        <div className="w-full h-full grid grid-cols-8 grid-rows-8 rounded-xl overflow-hidden border border-white/10">
           {rows.map((row, rIdx) => {
             const actualRow = flipBoard ? rIdx + 1 : 8 - rIdx;
             const cols = flipBoard ? [...row].reverse() : row;
@@ -300,26 +366,24 @@ export default function ChessGame({
                   key={squareName}
                   onClick={() => handleSquareClick(squareName)}
                   className={`relative flex items-center justify-center select-none transition-colors ${
-                    isLight ? 'bg-[#f4ead5]' : 'bg-[#b78963]'
-                  } ${isSelected ? 'ring-2 ring-inset ring-indigo-500 bg-indigo-300/60' : ''} ${
-                    isLastMove && !isSelected ? 'bg-amber-300/45' : ''
-                  } ${isKingInCheck ? 'bg-rose-500/75' : ''}`}
+                    isLight ? 'bg-[#E7E5DF]' : 'bg-[#7D8597]'
+                  } ${isSelected ? 'ring-2 ring-inset ring-slate-900 bg-amber-200/70' : ''} ${
+                    isLastMove && !isSelected ? 'bg-amber-300/40' : ''
+                  } ${isKingInCheck ? 'bg-rose-500/80' : ''}`}
                 >
-                  {/* Legal Move Indicator */}
                   {isLegalTarget && !cell && (
-                    <span className="w-3 h-3 rounded-full bg-indigo-600/45" />
+                    <span className="w-3 h-3 rounded-full bg-slate-900/35" />
                   )}
                   {isLegalTarget && cell && (
-                    <span className="absolute inset-1 rounded-full border-2 border-indigo-600/60" />
+                    <span className="absolute inset-1 rounded-full border-2 border-slate-900/55" />
                   )}
 
-                  {/* Piece */}
                   {cell && (
                     <span
-                      className={`text-2xl sm:text-4xl leading-none drop-shadow-sm ${
+                      className={`text-2xl sm:text-4xl leading-none ${
                         cell.color === 'w'
-                          ? 'text-white [text-shadow:0_1px_3px_rgba(15,23,42,0.85)]'
-                          : 'text-slate-900 [text-shadow:0_1px_1px_rgba(255,255,255,0.35)]'
+                          ? 'text-white [text-shadow:0_1px_3px_rgba(11,13,18,0.9)]'
+                          : 'text-[#0B0D12] [text-shadow:0_1px_1px_rgba(255,255,255,0.25)]'
                       }`}
                     >
                       {PIECE_SYMBOLS[`${cell.color}${cell.type}`]}
@@ -333,14 +397,14 @@ export default function ChessGame({
       </div>
 
       {/* Bottom Player + Captured */}
-      <div
-        className={`w-full rounded-2xl px-4 py-2.5 mt-2.5 glass-panel flex items-center justify-between ${
-          isNight ? 'glass-night' : 'glass-day'
-        }`}
-      >
+      <div className="w-full rounded-2xl px-4 py-2.5 mt-2.5 glass-panel flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="w-3 h-3 rounded-full bg-white border border-slate-400" />
-          <span className="text-xs font-bold">
+          <span
+            className={`w-3 h-3 rounded-full border ${
+              flipBoard ? 'bg-[#0B0D12] border-white/40' : 'bg-white border-slate-400'
+            }`}
+          />
+          <span className="text-xs font-bold text-white">
             {flipBoard ? blackPlayer?.name : whitePlayer?.name}
           </span>
         </div>
@@ -351,27 +415,23 @@ export default function ChessGame({
         </div>
       </div>
 
-      {/* Promotion Modal */}
+      {/* Promotion Picker Modal */}
       <AnimatePresence>
         {pendingPromotion && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/50 backdrop-blur-md flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4"
           >
-            <div
-              className={`rounded-3xl p-5 glass-panel text-center ${
-                isNight ? 'glass-night' : 'glass-day'
-              }`}
-            >
-              <h3 className="text-sm font-extrabold mb-3">Promote Pawn</h3>
+            <div className="rounded-3xl p-5 glass-panel text-center">
+              <h3 className="text-sm font-bold text-white mb-3">Promote Pawn</h3>
               <div className="flex gap-3">
                 {['q', 'r', 'b', 'n'].map((p) => (
                   <button
                     key={p}
                     onClick={() => executeMove(pendingPromotion.from, pendingPromotion.to, p)}
-                    className="w-14 h-14 rounded-2xl bg-indigo-500/20 hover:bg-indigo-500/40 text-3xl flex items-center justify-center transition"
+                    className="w-14 h-14 rounded-2xl bg-white/10 hover:bg-white/20 text-3xl flex items-center justify-center transition text-white"
                   >
                     {PIECE_SYMBOLS[`${turn}${p}`]}
                   </button>
@@ -382,38 +442,36 @@ export default function ChessGame({
         )}
       </AnimatePresence>
 
-      {/* Winner Modal */}
+      {/* Winner / Draw Modal */}
       <AnimatePresence>
         {state.winner && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-black/65 backdrop-blur-md flex items-center justify-center p-4"
           >
             <motion.div
-              initial={{ scale: 0.9 }}
+              initial={{ scale: 0.92 }}
               animate={{ scale: 1 }}
-              className={`rounded-3xl p-7 max-w-sm w-full glass-panel text-center ${
-                isNight ? 'glass-night' : 'glass-day'
-              }`}
+              className="rounded-3xl p-7 max-w-sm w-full glass-panel text-center"
             >
               {state.winner === 'draw' ? (
-                <Sparkles className="w-10 h-10 text-indigo-400 mx-auto mb-3" />
+                <Sparkles className="w-10 h-10 text-slate-300 mx-auto mb-3" />
               ) : (
                 <Crown className="w-10 h-10 text-amber-400 mx-auto mb-3" />
               )}
-              <h2 className="text-xl font-extrabold mb-1">{state.statusText}</h2>
-              <p className="text-xs opacity-75 mb-6">Game Over</p>
+              <h2 className="text-xl font-bold text-white mb-1">{state.statusText}</h2>
+              <p className="text-xs text-slate-400 mb-6">Game Over</p>
               <div className="flex gap-3">
                 <button
                   onClick={handleRestart}
-                  className="flex-1 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-lg"
+                  className="flex-1 py-3 rounded-2xl bg-white text-[#0B0D12] text-xs font-bold flex items-center justify-center gap-1.5"
                 >
                   <RotateCcw className="w-4 h-4" /> Rematch
                 </button>
                 <button
                   onClick={onExit}
-                  className="flex-1 py-3 rounded-2xl bg-white/15 text-xs font-bold"
+                  className="flex-1 py-3 rounded-2xl bg-white/10 text-white text-xs font-bold"
                 >
                   Exit
                 </button>

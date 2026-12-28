@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { ThemeProvider } from './contexts/ThemeContext';
 import { AudioProvider } from './contexts/AudioContext';
 import DynamicBackground from './components/DynamicBackground';
 import FloatingControls from './components/FloatingControls';
@@ -16,8 +15,8 @@ import { useOnlineRoom } from './hooks/useOnlineRoom';
 function AppShell() {
   const [playerName, setPlayerName] = useState(() => getSavedPlayerName() || 'Player 1');
   const [screen, setScreen] = useState('landing'); // 'landing' | 'hub' | 'lobby' | 'game'
-  const [selectedMode, setSelectedMode] = useState('offline'); // 'online' | 'offline' | 'ai'
-  const [offlineGame, setOfflineGame] = useState(null); // { gameId, playersList }
+  const [selectedMode, setSelectedMode] = useState('ai'); // 'online' | 'ai'
+  const [botGame, setBotGame] = useState(null); // { gameId, playersList }
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
 
   const online = useOnlineRoom();
@@ -63,19 +62,19 @@ function AppShell() {
     setScreen('hub');
   };
 
-  const handleLaunchOfflineGame = (gameId, { isAI, playerCount }) => {
+  const handleLaunchBotGame = (gameId, { playerCount }) => {
     const baseName = playerName.trim() || 'You';
     const playersList = [{ id: 'p1', name: baseName, isAI: false }];
 
     for (let i = 2; i <= playerCount; i++) {
       playersList.push({
-        id: `p${i}`,
-        name: isAI ? `Bot ${i - 1}` : `Player ${i}`,
-        isAI,
+        id: `bot_${i}`,
+        name: `Bot ${i - 1}`,
+        isAI: true,
       });
     }
 
-    setOfflineGame({ gameId, playersList });
+    setBotGame({ gameId, playersList });
     setScreen('game');
   };
 
@@ -115,17 +114,17 @@ function AppShell() {
       await online.leaveRoom();
       setScreen('landing');
     } else {
-      setOfflineGame(null);
+      setBotGame(null);
       setScreen('hub');
     }
   };
 
   const activeGameId =
-    selectedMode === 'online' ? online.room?.game_type : offlineGame?.gameId;
+    selectedMode === 'online' ? online.room?.game_type : botGame?.gameId;
 
   return (
     <div className="relative min-h-screen w-full overflow-x-hidden">
-      <DynamicBackground />
+      <DynamicBackground showSceneCharacters={screen === 'landing'} />
       <FloatingControls />
 
       {screen === 'landing' && (
@@ -142,7 +141,7 @@ function AppShell() {
           mode={selectedMode}
           playerName={playerName}
           onBack={() => setScreen('landing')}
-          onLaunchOfflineGame={handleLaunchOfflineGame}
+          onLaunchBotGame={handleLaunchBotGame}
           onCreateOnlineRoom={handleCreateOnlineRoom}
           onJoinOnlineRoom={handleJoinOnlineRoom}
           onlineError={online.error}
@@ -167,7 +166,7 @@ function AppShell() {
       {screen === 'game' && activeGameId === 'uno' && (
         <UnoGame
           mode={selectedMode}
-          playersList={offlineGame?.playersList}
+          playersList={botGame?.playersList}
           localPlayerId={online.localPlayerId}
           externalState={online.gameState}
           onPushState={online.pushGameState}
@@ -178,7 +177,7 @@ function AppShell() {
       {screen === 'game' && activeGameId === 'chess' && (
         <ChessGame
           mode={selectedMode}
-          playersList={offlineGame?.playersList}
+          playersList={botGame?.playersList}
           localPlayerId={online.localPlayerId}
           externalState={online.gameState}
           onPushState={online.pushGameState}
@@ -189,7 +188,7 @@ function AppShell() {
       {screen === 'game' && activeGameId === 'brain-dice' && (
         <BrainDiceGame
           mode={selectedMode}
-          playersList={offlineGame?.playersList}
+          playersList={botGame?.playersList}
           localPlayerId={online.localPlayerId}
           externalState={online.gameState}
           onPushState={online.pushGameState}
@@ -202,10 +201,8 @@ function AppShell() {
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <AudioProvider>
-        <AppShell />
-      </AudioProvider>
-    </ThemeProvider>
+    <AudioProvider>
+      <AppShell />
+    </AudioProvider>
   );
 }

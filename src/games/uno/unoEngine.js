@@ -2,36 +2,45 @@ export const UNO_COLORS = ['red', 'blue', 'green', 'yellow'];
 
 export const COLOR_STYLES = {
   red: {
-    bg: 'from-rose-500 to-red-600',
-    ring: 'ring-rose-400',
-    pill: 'bg-rose-500',
-    label: 'Ruby',
+    bg: 'bg-[#B91C1C]',
+    ring: 'ring-red-400',
+    pill: 'bg-[#B91C1C]',
+    label: 'Red',
   },
   blue: {
-    bg: 'from-sky-500 to-indigo-600',
-    ring: 'ring-sky-400',
-    pill: 'bg-sky-500',
-    label: 'Cobalt',
+    bg: 'bg-[#1D4ED8]',
+    ring: 'ring-blue-400',
+    pill: 'bg-[#1D4ED8]',
+    label: 'Blue',
   },
   green: {
-    bg: 'from-emerald-400 to-teal-600',
+    bg: 'bg-[#15803D]',
     ring: 'ring-emerald-400',
-    pill: 'bg-emerald-500',
-    label: 'Mint',
+    pill: 'bg-[#15803D]',
+    label: 'Green',
   },
   yellow: {
-    bg: 'from-amber-400 to-orange-500',
+    bg: 'bg-[#CA8A04]',
     ring: 'ring-amber-300',
-    pill: 'bg-amber-400',
-    label: 'Amber',
+    pill: 'bg-[#CA8A04]',
+    label: 'Yellow',
   },
   wild: {
-    bg: 'from-fuchsia-500 via-purple-600 to-indigo-600',
-    ring: 'ring-fuchsia-400',
-    pill: 'bg-fuchsia-500',
+    bg: 'bg-[#272B38]',
+    ring: 'ring-slate-300',
+    pill: 'bg-[#272B38]',
     label: 'Wild',
   },
 };
+
+export function shuffle(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
 
 export function createDeck() {
   const deck = [];
@@ -57,17 +66,7 @@ export function createDeck() {
   return shuffle(deck);
 }
 
-export function shuffle(arr) {
-  const copy = [...arr];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
-
 export function createInitialUnoState(playersList) {
-  // playersList: [{ id, name, isAI }]
   let deck = createDeck();
   const hands = {};
 
@@ -76,7 +75,6 @@ export function createInitialUnoState(playersList) {
     deck = deck.slice(7);
   }
 
-  // Find a non-wild starting card
   let firstIdx = deck.findIndex((c) => c.color !== 'wild');
   if (firstIdx === -1) firstIdx = 0;
   const firstCard = deck[firstIdx];
@@ -90,9 +88,10 @@ export function createInitialUnoState(playersList) {
     activeColor: firstCard.color === 'wild' ? 'red' : firstCard.color,
     currentTurn: 0,
     direction: 1,
+    hasDrawnThisTurn: false,
     unoCalled: {},
     winnerId: null,
-    lastAction: `${playersList[0].name}'s turn to start!`,
+    lastAction: `${playersList[0].name}'s turn`,
   };
 }
 
@@ -113,8 +112,7 @@ function drawFromDeck(deck, discardPile, count) {
     if (currentDeck.length === 0) {
       if (currentDiscard.length <= 1) break;
       const top = currentDiscard[currentDiscard.length - 1];
-      const recycled = shuffle(currentDiscard.slice(0, -1));
-      currentDeck = recycled;
+      currentDeck = shuffle(currentDiscard.slice(0, -1));
       currentDiscard = [top];
     }
     const card = currentDeck.pop();
@@ -141,12 +139,12 @@ export function applyUnoPlay(state, playerId, cardId, chosenColor = null) {
   let nextDeck = [...state.deck];
   let nextDiscard = [...state.discardPile, card];
   let nextDirection = state.direction;
-  let nextColor = card.color === 'wild' ? chosenColor || 'red' : card.color;
+  const nextColor = card.color === 'wild' ? chosenColor || 'red' : card.color;
   const playerCount = state.players.length;
   let step = 1;
   let actionMsg = `${currentPlayer.name} played ${card.value.toUpperCase()}`;
 
-  // Check UNO! penalty if playing down to 1 card without calling UNO
+  // Mandatory UNO! check when down to 1 card
   const nextUnoCalled = { ...state.unoCalled };
   if (nextHand.length === 1 && !nextUnoCalled[playerId]) {
     const res = drawFromDeck(nextDeck, nextDiscard, 2);
@@ -160,7 +158,6 @@ export function applyUnoPlay(state, playerId, cardId, chosenColor = null) {
     nextUnoCalled[playerId] = false;
   }
 
-  // Check win
   if (nextHand.length === 0) {
     return {
       ...state,
@@ -168,8 +165,9 @@ export function applyUnoPlay(state, playerId, cardId, chosenColor = null) {
       deck: nextDeck,
       discardPile: nextDiscard,
       activeColor: nextColor,
+      hasDrawnThisTurn: false,
       winnerId: playerId,
-      lastAction: `🎉 ${currentPlayer.name} wins Neon Uno!`,
+      lastAction: `${currentPlayer.name} wins Uno!`,
     };
   }
 
@@ -177,15 +175,15 @@ export function applyUnoPlay(state, playerId, cardId, chosenColor = null) {
 
   if (card.value === 'reverse') {
     if (playerCount === 2) {
-      step = 2; // In 2-player Uno, Reverse acts as Skip
-      actionMsg = `${currentPlayer.name} played Reverse (Skip!)`;
+      step = 2; // In 2-player mode, Reverse acts like Skip -> turn returns to current player
+      actionMsg = `${currentPlayer.name} played Reverse (plays again!)`;
     } else {
       nextDirection = state.direction * -1;
-      actionMsg = `${currentPlayer.name} reversed direction!`;
+      actionMsg = `${currentPlayer.name} reversed direction`;
     }
   } else if (card.value === 'skip') {
     step = 2;
-    actionMsg = `${currentPlayer.name} skipped next player!`;
+    actionMsg = `${currentPlayer.name} skipped next player`;
   } else if (card.value === 'draw2') {
     const victimIdx = (state.currentTurn + nextDirection + playerCount) % playerCount;
     const victim = state.players[victimIdx];
@@ -218,29 +216,44 @@ export function applyUnoPlay(state, playerId, cardId, chosenColor = null) {
     activeColor: nextColor,
     currentTurn: nextTurn,
     direction: nextDirection,
+    hasDrawnThisTurn: false,
     unoCalled: nextUnoCalled,
     lastAction: actionMsg,
   };
 }
 
 export function applyUnoDraw(state, playerId) {
-  if (state.winnerId) return state;
+  if (state.winnerId || state.hasDrawnThisTurn) return state;
   const currentPlayer = state.players[state.currentTurn];
   if (!currentPlayer || currentPlayer.id !== playerId) return state;
 
   const res = drawFromDeck(state.deck, state.discardPile, 1);
   const nextHand = [...(state.hands[playerId] || []), ...res.drawn];
-  const playerCount = state.players.length;
-  const nextTurn = (state.currentTurn + state.direction + playerCount) % playerCount;
 
   return {
     ...state,
     hands: { ...state.hands, [playerId]: nextHand },
     deck: res.deck,
     discardPile: res.discardPile,
-    currentTurn: nextTurn,
+    hasDrawnThisTurn: true,
     unoCalled: { ...state.unoCalled, [playerId]: false },
     lastAction: `${currentPlayer.name} drew a card`,
+  };
+}
+
+export function applyUnoPass(state, playerId) {
+  if (state.winnerId || !state.hasDrawnThisTurn) return state;
+  const currentPlayer = state.players[state.currentTurn];
+  if (!currentPlayer || currentPlayer.id !== playerId) return state;
+
+  const playerCount = state.players.length;
+  const nextTurn = (state.currentTurn + state.direction + playerCount) % playerCount;
+
+  return {
+    ...state,
+    currentTurn: nextTurn,
+    hasDrawnThisTurn: false,
+    lastAction: `${currentPlayer.name} passed turn`,
   };
 }
 
@@ -250,14 +263,12 @@ export function pickAIMove(state, aiPlayerId) {
   const playable = hand.filter((c) => isCardPlayable(c, topCard, state.activeColor));
 
   if (playable.length === 0) {
-    return { type: 'draw' };
+    return state.hasDrawnThisTurn ? { type: 'pass' } : { type: 'draw' };
   }
 
-  // Prefer non-wild cards first
   const nonWild = playable.find((c) => c.color !== 'wild');
   const chosen = nonWild || playable[0];
 
-  // Pick most frequent color in hand for wilds
   const counts = { red: 0, blue: 0, green: 0, yellow: 0 };
   for (const c of hand) {
     if (c.color !== 'wild') counts[c.color]++;
