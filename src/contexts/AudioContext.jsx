@@ -27,6 +27,7 @@ export function AudioProvider({ children, isGameplay = false, onlineRoomCode = n
 
   const [tracks, setTracks] = useState([]);
   const [loadingTracks, setLoadingTracks] = useState(false);
+  const [storageError, setStorageError] = useState('');
   const [isOffline, setIsOffline] = useState(() => !navigator.onLine);
   const [selectedCategory, setSelectedCategory] = useState('All');
 
@@ -137,56 +138,86 @@ export function AudioProvider({ children, isGameplay = false, onlineRoomCode = n
     }
   }, [isGameplay]);
 
-  // Fetch tracks from public Supabase Storage bucket 'Songs' -> Trending, Rap song, Old Songs
+  // Fetch tracks from public Supabase Storage bucket 'Songs' -> Trending, Rap song, Old Songs (+ root fallback)
   useEffect(() => {
     let cancelled = false;
 
     async function loadAllFolders() {
       if (!isGameplay) return;
+
+      console.log('[MusicPlayer] Env check:', {
+        hasUrl: Boolean(import.meta.env.VITE_SUPABASE_URL),
+        hasAnonKey: Boolean(import.meta.env.VITE_SUPABASE_ANON_KEY),
+        isSupabaseConfigured,
+        online: navigator.onLine,
+      });
+
       if (!navigator.onLine || !isSupabaseConfigured || !supabase) {
         setTracks([]);
         return;
       }
 
       setLoadingTracks(true);
+      setStorageError('');
       try {
-        const results = await Promise.all(
-          FOLDERS.map(async (folder) => {
-            const { data, error } = await supabase.storage.from(BUCKET_NAME).list(folder, {
-              limit: 100,
-              sortBy: { column: 'name', order: 'asc' },
+        let lastErrorMsg = '';
+
+        const listAndMap = async (folder) => {
+          const { data, error } = await supabase.storage.from(BUCKET_NAME).list(folder, {
+            limit: 100,
+            sortBy: { column: 'name', order: 'asc' },
+          });
+          console.log(`[MusicPlayer] list("${folder || '/'}"):`, { data, error });
+
+          if (error) {
+            lastErrorMsg = error.message || 'Storage permission error';
+            return [];
+          }
+          if (!data) return [];
+
+          return data
+            .filter(
+              (item) =>
+                item.name &&
+                item.name !== '.emptyFolderPlaceholder' &&
+                AUDIO_EXT_RE.test(item.name)
+            )
+            .map((file) => {
+              const filePath = folder ? `${folder}/${file.name}` : file.name;
+              const { data: pub } = supabase.storage.from(BUCKET_NAME).getPublicUrl(filePath);
+              return {
+                id: filePath,
+                name: formatTrackName(file.name),
+                category: folder || 'Trending',
+                url: pub.publicUrl,
+              };
             });
-            if (error || !data) return [];
+        };
 
-            return data
-              .filter(
-                (item) =>
-                  item.name &&
-                  item.name !== '.emptyFolderPlaceholder' &&
-                  AUDIO_EXT_RE.test(item.name) &&
-                  item.id !== null
-              )
-              .map((file) => {
-                const { data: pub } = supabase.storage
-                  .from(BUCKET_NAME)
-                  .getPublicUrl(`${folder}/${file.name}`);
-                return {
-                  id: `${folder}/${file.name}`,
-                  name: formatTrackName(file.name),
-                  category: folder,
-                  url: pub.publicUrl,
-                };
-              });
-          })
-        );
+        const folderResults = await Promise.all(FOLDERS.map((f) => listAndMap(f)));
+        let merged = folderResults.flat();
 
-        const merged = results.flat();
+        // Fallback: also check root of 'Songs' bucket if subfolders are empty
+        if (merged.length === 0) {
+          const rootFiles = await listAndMap('');
+          merged = rootFiles;
+        }
+
+        console.log('[MusicPlayer] Final parsed songs count:', merged.length, merged);
+
         if (!cancelled) {
+          if (merged.length === 0 && lastErrorMsg) {
+            setStorageError(lastErrorMsg);
+          }
           setTracks(merged);
           setCurrentTrack((prev) => prev || merged[0] || null);
         }
-      } catch {
-        if (!cancelled) setTracks([]);
+      } catch (err) {
+        console.error('[MusicPlayer] Unexpected error loading songs:', err);
+        if (!cancelled) {
+          setStorageError(err?.message || 'Failed to load songs');
+          setTracks([]);
+        }
       } finally {
         if (!cancelled) setLoadingTracks(false);
       }
@@ -417,6 +448,7 @@ export function AudioProvider({ children, isGameplay = false, onlineRoomCode = n
         selectedCategory,
         setSelectedCategory,
         loadingTracks,
+        storageError,
         isOffline,
         isPlaying,
         currentTime,

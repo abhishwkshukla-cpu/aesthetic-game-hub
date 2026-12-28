@@ -30,6 +30,7 @@ export default function FloatingControls({ visible = false }) {
     selectedCategory,
     setSelectedCategory,
     loadingTracks,
+    storageError,
     isPlaying,
     currentTime,
     duration,
@@ -106,7 +107,11 @@ export default function FloatingControls({ visible = false }) {
               ) : !hasSongs ? (
                 <div className="rounded-2xl p-5 mb-4 bg-white/[0.04] border border-white/10 flex flex-col items-center justify-center gap-2 text-center">
                   <Music className="w-5 h-5 text-slate-400" />
-                  <p className="text-xs font-medium text-slate-300">No songs available</p>
+                  <p className="text-xs font-medium text-slate-300">
+                    {storageError
+                      ? 'Audio unavailable (check storage permissions)'
+                      : 'No songs available'}
+                  </p>
                 </div>
               ) : (
                 <>

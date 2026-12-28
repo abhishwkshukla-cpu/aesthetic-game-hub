@@ -355,7 +355,7 @@ export default function UnoGame({
           )}
         </div>
 
-        <div className="w-full overflow-x-auto overflow-y-visible flex flex-nowrap items-end gap-0 px-4 py-4 touch-pan-x scroll-smooth no-scrollbar">
+        <div className="w-full overflow-x-auto overflow-y-visible flex flex-nowrap items-end gap-0 px-4 py-5 touch-pan-x scroll-smooth no-scrollbar">
           {myHand.map((card, idx) => {
             const playable = isMyTurn && isCardPlayable(card, topCard, state.activeColor);
             return (
@@ -364,12 +364,13 @@ export default function UnoGame({
                 type="button"
                 onClick={() => handleCardClick(card)}
                 disabled={!playable}
-                className={`shrink-0 ${
+                style={{ zIndex: idx + 1 }}
+                className={`relative shrink-0 opacity-100 ${
                   idx > 0 ? '-ml-5 sm:-ml-4' : ''
-                } transition-transform duration-150 ${
+                } transition-transform duration-150 hover:z-50 focus:z-50 ${
                   playable
-                    ? 'cursor-pointer opacity-100 hover:-translate-y-4 active:-translate-y-4'
-                    : 'opacity-45 cursor-not-allowed'
+                    ? 'cursor-pointer -translate-y-1 hover:-translate-y-4 active:-translate-y-4 rounded-2xl ring-2 ring-white/85 shadow-[0_0_16px_rgba(255,255,255,0.28)]'
+                    : 'brightness-[0.82] cursor-not-allowed'
                 }`}
               >
                 <UnoCard card={card} size="hand" />
