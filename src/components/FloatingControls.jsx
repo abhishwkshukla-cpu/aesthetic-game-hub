@@ -11,7 +11,7 @@ import {
   X,
   Music,
 } from 'lucide-react';
-import { useAudio } from '../contexts/AudioContext';
+import { useAudio, useAudioTime } from '../contexts/AudioContext';
 
 const CATEGORIES = ['All', 'Trending', 'Rap', 'Old Songs'];
 
@@ -32,8 +32,6 @@ export default function FloatingControls({ visible = false }) {
     loadingTracks,
     storageError,
     isPlaying,
-    currentTime,
-    duration,
     volume,
     setVolume,
     musicEnabled,
@@ -41,9 +39,9 @@ export default function FloatingControls({ visible = false }) {
     selectTrack,
     nextTrack,
     prevTrack,
-    seekTo,
     toggleMusicEnabled,
   } = useAudio();
+  const { currentTime, duration, seekTo } = useAudioTime();
 
   const [open, setOpen] = useState(false);
 

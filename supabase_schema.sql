@@ -7,7 +7,7 @@
 create table if not exists public.rooms (
   id uuid primary key default gen_random_uuid(),
   code text unique not null,
-  game_type text not null check (game_type in ('uno', 'chess', 'brain-dice')),
+  game_type text not null check (game_type in ('uno', 'chess', 'brain-dice', 'dots-boxes')),
   status text not null default 'waiting' check (status in ('waiting', 'playing', 'finished')),
   host_id text not null,
   max_players int not null default 4,
@@ -31,7 +31,7 @@ create table if not exists public.room_players (
 -- 3. Game States Table (Single Source of Truth)
 create table if not exists public.game_states (
   room_code text primary key references public.rooms(code) on delete cascade,
-  game_type text not null check (game_type in ('uno', 'chess', 'brain-dice')),
+  game_type text not null check (game_type in ('uno', 'chess', 'brain-dice', 'dots-boxes')),
   state jsonb not null default '{}'::jsonb,
   version int not null default 1,
   updated_at timestamptz not null default now()

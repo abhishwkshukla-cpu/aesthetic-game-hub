@@ -17,11 +17,19 @@ export const GAMES = [
   },
   {
     id: 'brain-dice',
-    name: 'Memory Dice',
-    tagline: 'Memorize symbols, roll multiplier & combo match',
+    name: 'Memory Match',
+    tagline: 'Monochrome animal pairs, quick reveal & shuffle challenge',
     maxPlayers: 2,
     minPlayers: 2,
-    emoji: '🎲',
+    emoji: '🐾',
+  },
+  {
+    id: 'dots-boxes',
+    name: 'Dots & Boxes',
+    tagline: '12×12 grid, strategic box captures & up to 4 players',
+    maxPlayers: 4,
+    minPlayers: 2,
+    emoji: '⬜',
   },
 ];
 

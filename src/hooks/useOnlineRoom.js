@@ -88,10 +88,11 @@ export function useOnlineRoom() {
         (payload) => {
           if (payload.new) {
             setGameStateRow((prev) => {
+              if (prev && payload.new.version < prev.version) return prev;
               if (
                 prev &&
                 prev.version === payload.new.version &&
-                prev.updated_at === payload.new.updated_at
+                prev.updated_at <= payload.new.updated_at
               ) {
                 return prev;
               }
@@ -118,7 +119,9 @@ export function useOnlineRoom() {
       const code = generateRoomCode();
       const meta = getGameMeta(gameType);
       const maxPlayers =
-        gameType === 'uno' && customMaxPlayers ? customMaxPlayers : meta.maxPlayers;
+        (gameType === 'uno' || gameType === 'dots-boxes') && customMaxPlayers
+          ? customMaxPlayers
+          : meta.maxPlayers;
 
       const { data: roomData, error: roomErr } = await supabase
         .from('rooms')
@@ -249,21 +252,24 @@ export function useOnlineRoom() {
   const pushGameState = async (nextState) => {
     if (!supabase || !room) return;
     const nextVersion = (gameStateRow?.version || 0) + 1;
-    const { data, error: upErr } = await supabase
-      .from('game_states')
-      .upsert({
-        room_code: room.code,
-        game_type: room.game_type,
-        state: nextState,
-        version: nextVersion,
-        updated_at: new Date().toISOString(),
-      })
-      .select()
-      .single();
+    const nowIso = new Date().toISOString();
 
-    if (!upErr && data) {
-      setGameStateRow(data);
-    }
+    // Optimistic UI update: instant response with zero round-trip lag
+    setGameStateRow({
+      room_code: room.code,
+      game_type: room.game_type,
+      state: nextState,
+      version: nextVersion,
+      updated_at: nowIso,
+    });
+
+    await supabase.from('game_states').upsert({
+      room_code: room.code,
+      game_type: room.game_type,
+      state: nextState,
+      version: nextVersion,
+      updated_at: nowIso,
+    });
   };
 
   const leaveRoom = async () => {

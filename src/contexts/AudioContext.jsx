@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 
 const AudioContext = createContext(null);
+const AudioTimeContext = createContext({ currentTime: 0, duration: 0, seekTo: () => {} });
 
 const BUCKET_NAME = 'Songs';
 const FOLDERS = ['Trending', 'Rap song', 'Old Songs'];
@@ -439,32 +440,51 @@ export function AudioProvider({ children, isGameplay = false, onlineRoomCode = n
     }
   };
 
+  const value = React.useMemo(
+    () => ({
+      tracks: filteredTracks,
+      allTracksCount: tracks.length,
+      currentTrack,
+      selectedCategory,
+      setSelectedCategory,
+      loadingTracks,
+      storageError,
+      isOffline,
+      isPlaying,
+      volume,
+      setVolume,
+      musicEnabled,
+      togglePlay,
+      selectTrack: (track) => playTrackObj(track, true),
+      nextTrack,
+      prevTrack,
+      toggleMusicEnabled,
+    }),
+    [
+      filteredTracks,
+      tracks.length,
+      currentTrack,
+      selectedCategory,
+      loadingTracks,
+      storageError,
+      isOffline,
+      isPlaying,
+      volume,
+      musicEnabled,
+      playTrackObj,
+    ]
+  );
+
+  const timeValue = React.useMemo(
+    () => ({ currentTime, duration, seekTo }),
+    [currentTime, duration]
+  );
+
   return (
-    <AudioContext.Provider
-      value={{
-        tracks: filteredTracks,
-        allTracksCount: tracks.length,
-        currentTrack,
-        selectedCategory,
-        setSelectedCategory,
-        loadingTracks,
-        storageError,
-        isOffline,
-        isPlaying,
-        currentTime,
-        duration,
-        volume,
-        setVolume,
-        musicEnabled,
-        togglePlay,
-        selectTrack: (track) => playTrackObj(track, true),
-        nextTrack,
-        prevTrack,
-        seekTo,
-        toggleMusicEnabled,
-      }}
-    >
-      {children}
+    <AudioContext.Provider value={value}>
+      <AudioTimeContext.Provider value={timeValue}>
+        {children}
+      </AudioTimeContext.Provider>
     </AudioContext.Provider>
   );
 }
@@ -473,4 +493,8 @@ export function useAudio() {
   const ctx = useContext(AudioContext);
   if (!ctx) throw new Error('useAudio must be used inside AudioProvider');
   return ctx;
+}
+
+export function useAudioTime() {
+  return useContext(AudioTimeContext);
 }

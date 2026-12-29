@@ -8,6 +8,8 @@ import OnlineLobby from './components/OnlineLobby';
 import UnoGame from './games/uno/UnoGame';
 import ChessGame, { createInitialChessState } from './games/chess/ChessGame';
 import BrainDiceGame, { createInitialBrainDiceState } from './games/brain-dice/BrainDiceGame';
+import DotsAndBoxesGame from './games/dots-boxes/DotsAndBoxesGame';
+import { createInitialDotsBoxesState } from './games/dots-boxes/dotsEngine';
 import { createInitialUnoState } from './games/uno/unoEngine';
 import { getSavedPlayerName, savePlayerName } from './lib/supabaseClient';
 import { useOnlineRoom } from './hooks/useOnlineRoom';
@@ -16,7 +18,8 @@ export default function App() {
   const [playerName, setPlayerName] = useState(() => getSavedPlayerName() || 'Player 1');
   const [screen, setScreen] = useState('landing'); // 'landing' | 'hub' | 'lobby' | 'game'
   const [selectedMode, setSelectedMode] = useState('ai'); // 'online' | 'ai'
-  const [botGame, setBotGame] = useState(null); // { gameId, playersList }
+  const [botGame, setBotGame] = useState(null); // { gameId, playersList, memoryGrid }
+  const [onlineMemoryGrid, setOnlineMemoryGrid] = useState('4x4');
   const [isOnline, setIsOnline] = useState(() => navigator.onLine);
 
   const online = useOnlineRoom();
@@ -62,7 +65,7 @@ export default function App() {
     setScreen('hub');
   };
 
-  const handleLaunchBotGame = (gameId, { playerCount }) => {
+  const handleLaunchBotGame = (gameId, { playerCount, memoryGrid = '4x4' }) => {
     const baseName = playerName.trim() || 'You';
     const playersList = [{ id: 'p1', name: baseName, isAI: false }];
 
@@ -74,11 +77,12 @@ export default function App() {
       });
     }
 
-    setBotGame({ gameId, playersList });
+    setBotGame({ gameId, playersList, memoryGrid });
     setScreen('game');
   };
 
-  const handleCreateOnlineRoom = async (gameId, maxPlayers) => {
+  const handleCreateOnlineRoom = async (gameId, maxPlayers, opts = {}) => {
+    if (opts.memoryGrid) setOnlineMemoryGrid(opts.memoryGrid);
     const code = await online.createRoom(gameId, playerName, maxPlayers);
     if (code) setScreen('lobby');
   };
@@ -102,7 +106,9 @@ export default function App() {
     } else if (online.room.game_type === 'chess') {
       initialState = createInitialChessState(playersList);
     } else if (online.room.game_type === 'brain-dice') {
-      initialState = createInitialBrainDiceState(playersList);
+      initialState = createInitialBrainDiceState(playersList, onlineMemoryGrid);
+    } else if (online.room.game_type === 'dots-boxes') {
+      initialState = createInitialDotsBoxesState(playersList);
     }
 
     await online.startOnlineGame(initialState);
@@ -193,6 +199,18 @@ export default function App() {
 
             {screen === 'game' && activeGameId === 'brain-dice' && (
               <BrainDiceGame
+                mode={selectedMode}
+                playersList={botGame?.playersList}
+                initialGrid={botGame?.memoryGrid || '4x4'}
+                localPlayerId={online.localPlayerId}
+                externalState={online.gameState}
+                onPushState={online.pushGameState}
+                onExit={handleExitGame}
+              />
+            )}
+
+            {screen === 'game' && activeGameId === 'dots-boxes' && (
+              <DotsAndBoxesGame
                 mode={selectedMode}
                 playersList={botGame?.playersList}
                 localPlayerId={online.localPlayerId}

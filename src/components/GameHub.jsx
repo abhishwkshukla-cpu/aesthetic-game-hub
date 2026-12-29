@@ -150,6 +150,34 @@ function DicePreview({ hovered }) {
   );
 }
 
+function DotsBoxesPreview({ hovered }) {
+  return (
+    <div className="relative h-24 w-full flex items-center justify-center">
+      <div className="grid grid-cols-3 gap-3 relative p-2">
+        {/* Highlighted Box */}
+        <motion.div
+          animate={{ opacity: hovered ? 0.35 : 0.15 }}
+          transition={{ duration: 0.2 }}
+          className="absolute top-3 left-3 w-7 h-7 bg-blue-500 rounded-sm"
+        />
+        {/* Sample Lines */}
+        <div className="absolute top-3 left-3 w-7 h-0.5 bg-red-400" />
+        <div className="absolute top-3 left-3 w-0.5 h-7 bg-blue-400" />
+        <motion.div
+          animate={{ scaleX: hovered ? 1 : 0.3 }}
+          transition={{ duration: 0.2 }}
+          className="absolute top-10 left-3 w-7 h-0.5 bg-emerald-400 origin-left"
+        />
+        <div className="absolute top-3 left-10 w-0.5 h-7 bg-amber-400" />
+
+        {Array.from({ length: 9 }).map((_, idx) => (
+          <span key={idx} className="w-2 h-2 rounded-full bg-white/90 z-10" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function GameHub({
   mode, // 'online' | 'ai'
   playerName,
@@ -162,16 +190,22 @@ export default function GameHub({
 }) {
   const [joinCode, setJoinCode] = useState('');
   const [playerCount, setPlayerCount] = useState(2);
+  const [memoryGrid, setMemoryGrid] = useState('4x4'); // '4x4' | '4x6'
   const [hoveredGame, setHoveredGame] = useState(null);
 
-  const visibleGames = playerCount > 2 ? GAMES.filter((g) => g.id === 'uno') : GAMES;
+  const visibleGames =
+    playerCount > 2
+      ? GAMES.filter((g) => g.id === 'uno' || g.id === 'dots-boxes')
+      : GAMES;
 
   const handleCardClick = (gameId) => {
+    const maxP = gameId === 'uno' || gameId === 'dots-boxes' ? playerCount : 2;
     if (mode === 'online') {
-      onCreateOnlineRoom(gameId, gameId === 'uno' ? playerCount : 2);
+      onCreateOnlineRoom(gameId, maxP, { memoryGrid });
     } else {
       onLaunchBotGame(gameId, {
-        playerCount: gameId === 'uno' ? playerCount : 2,
+        playerCount: maxP,
+        memoryGrid,
       });
     }
   };
@@ -283,7 +317,7 @@ export default function GameHub({
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <h2 className="text-lg font-bold text-white">{game.name}</h2>
-                    {game.id === 'uno' ? (
+                    {game.id === 'uno' || game.id === 'dots-boxes' ? (
                       <div
                         className="flex items-center gap-1 bg-white/10 p-0.5 rounded-full"
                         onClick={(e) => e.stopPropagation()}
@@ -303,6 +337,26 @@ export default function GameHub({
                           </button>
                         ))}
                       </div>
+                    ) : game.id === 'brain-dice' ? (
+                      <div
+                        className="flex items-center gap-1 bg-white/10 p-0.5 rounded-full"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {['4x4', '4x6'].map((g) => (
+                          <button
+                            key={g}
+                            type="button"
+                            onClick={() => setMemoryGrid(g)}
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold transition ${
+                              memoryGrid === g
+                                ? 'bg-white text-[#0B0D12]'
+                                : 'text-slate-300 hover:text-white'
+                            }`}
+                          >
+                            {g}
+                          </button>
+                        ))}
+                      </div>
                     ) : (
                       <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/10 text-slate-300">
                         2P
@@ -315,6 +369,7 @@ export default function GameHub({
                     {game.id === 'uno' && <UnoPreview hovered={isHovered} />}
                     {game.id === 'chess' && <ChessPreview hovered={isHovered} />}
                     {game.id === 'brain-dice' && <DicePreview hovered={isHovered} />}
+                    {game.id === 'dots-boxes' && <DotsBoxesPreview hovered={isHovered} />}
                   </div>
 
                   <p className="text-xs text-slate-300/85 leading-relaxed mb-5">{game.tagline}</p>

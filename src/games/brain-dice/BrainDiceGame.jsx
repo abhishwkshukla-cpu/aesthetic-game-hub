@@ -1,83 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, RotateCcw, Sparkles, Dices, Flame } from 'lucide-react';
+import { ArrowLeft, RotateCcw, Sparkles, Flame } from 'lucide-react';
+import { ANIMAL_IDS, AnimalSvg } from './AnimalSvgs';
 import WinConfetti from '../../components/WinConfetti';
-
-// Solid Off-White High-Contrast Dice Pips & Geometric SVGs
-const DICE_FACES = [
-  { id: 'pip-1', type: 'pips', count: 1 },
-  { id: 'pip-4', type: 'pips', count: 4 },
-  { id: 'pip-6', type: 'pips', count: 6 },
-  { id: 'diamond', type: 'svg', shape: 'diamond' },
-  { id: 'star', type: 'svg', shape: 'star' },
-  { id: 'crown', type: 'svg', shape: 'crown' },
-  { id: 'bolt', type: 'svg', shape: 'bolt' },
-  { id: 'hexagon', type: 'svg', shape: 'hexagon' },
-];
-
-const PIP_LAYOUTS = {
-  1: ['top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2'],
-  4: ['top-2.5 left-2.5', 'top-2.5 right-2.5', 'bottom-2.5 left-2.5', 'bottom-2.5 right-2.5'],
-  6: [
-    'top-2 left-2.5',
-    'top-2 right-2.5',
-    'top-1/2 left-2.5 -translate-y-1/2',
-    'top-1/2 right-2.5 -translate-y-1/2',
-    'bottom-2 left-2.5',
-    'bottom-2 right-2.5',
-  ],
-};
-
-function DiceSymbolSvg({ face }) {
-  if (face.type === 'pips') {
-    const positions = PIP_LAYOUTS[face.count] || PIP_LAYOUTS[1];
-    return (
-      <div className="w-full h-full relative">
-        {positions.map((pos, idx) => (
-          <span
-            key={idx}
-            className={`absolute ${pos} w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-[#0F172A]`}
-          />
-        ))}
-      </div>
-    );
-  }
-
-  return (
-    <svg viewBox="0 0 36 36" className="w-8 h-8 sm:w-9 sm:h-9 text-[#0F172A]">
-      {face.shape === 'diamond' && (
-        <polygon points="18,4 31,18 18,32 5,18" fill="currentColor" />
-      )}
-      {face.shape === 'star' && (
-        <polygon
-          points="18,3 22.5,12.5 33,14 25.5,21.5 27.2,32 18,27 8.8,32 10.5,21.5 3,14 13.5,12.5"
-          fill="currentColor"
-        />
-      )}
-      {face.shape === 'crown' && (
-        <path
-          d="M5 26 L7 12 L14 19 L18 9 L22 19 L29 12 L31 26 Z M6 28 H30"
-          fill="currentColor"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinejoin="round"
-        />
-      )}
-      {face.shape === 'bolt' && (
-        <polygon points="20,3 8,20 17,20 15,33 28,16 19,16" fill="currentColor" />
-      )}
-      {face.shape === 'hexagon' && (
-        <polygon
-          points="18,4 30,11 30,25 18,32 6,25 6,11"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="3.5"
-          strokeLinejoin="round"
-        />
-      )}
-    </svg>
-  );
-}
 
 function shuffleArray(arr) {
   const copy = [...arr];
@@ -88,14 +13,12 @@ function shuffleArray(arr) {
   return copy;
 }
 
-export function createInitialBrainDiceState(playersList) {
-  const deck = shuffleArray([...DICE_FACES, ...DICE_FACES]).map((item, idx) => ({
+export function createInitialBrainDiceState(playersList, gridSize = '4x4') {
+  const pairCount = gridSize === '4x6' ? 12 : 8;
+  const chosenIds = ANIMAL_IDS.slice(0, pairCount);
+  const deck = shuffleArray([...chosenIds, ...chosenIds]).map((animalId, idx) => ({
     index: idx,
-    symbolId: item.id,
-    bg: item.bg,
-    type: item.type,
-    count: item.count,
-    shape: item.shape,
+    symbolId: animalId,
     matched: false,
   }));
 
@@ -107,35 +30,61 @@ export function createInitialBrainDiceState(playersList) {
   }
 
   return {
-    players: playersList,
+    players: playersList.slice(0, 2), // Strictly up to 2 players
+    gridSize,
     tiles: deck,
     scores,
     streaks,
     currentTurn: 0,
     flippedIndices: [],
-    diceMultiplier: 1,
-    phase: 'memorize',
-    lastAction: 'Memorize the dice!',
+    phase: 'reveal', // 'reveal' -> 'shuffling' -> 'playing' -> 'resolving' -> 'finished'
+    lastAction: 'Glance at the cards...',
     winnerId: null,
   };
 }
 
+const MemoryCard = React.memo(function MemoryCard({ tile, isRevealed, isShuffling, canClick, onFlip }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onFlip(tile.index)}
+      disabled={!canClick}
+      className={`aspect-square relative rounded-xl transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        canClick ? 'cursor-pointer active:scale-95' : 'cursor-default'
+      } ${isShuffling ? 'scale-90 opacity-75' : 'scale-100 opacity-100'}`}
+    >
+      {isRevealed ? (
+        <div
+          className={`w-full h-full rounded-xl bg-[#F8FAFC] border-2 flex items-center justify-center shadow-md ${
+            tile.matched ? 'border-emerald-500 ring-2 ring-emerald-400/50' : 'border-slate-800'
+          }`}
+        >
+          <AnimalSvg id={tile.symbolId} className="w-7 h-7 sm:w-8 sm:h-8" />
+        </div>
+      ) : (
+        <div className="w-full h-full rounded-xl bg-[#111827] border-2 border-white/20 flex items-center justify-center shadow-md">
+          <div className="w-3.5 h-3.5 rounded-full border-2 border-white/35" />
+        </div>
+      )}
+    </button>
+  );
+});
+
 export default function BrainDiceGame({
   mode, // 'online' | 'ai'
   playersList,
+  initialGrid = '4x4',
   localPlayerId,
   externalState,
   onPushState,
   onExit,
 }) {
   const [localState, setLocalState] = useState(() =>
-    mode === 'online' ? externalState : createInitialBrainDiceState(playersList)
+    mode === 'online' ? externalState : createInitialBrainDiceState(playersList, initialGrid)
   );
   const state = mode === 'online' ? externalState : localState;
 
-  const [memorizeCountdown, setMemorizeCountdown] = useState(3);
   const [aiMemory, setAiMemory] = useState({});
-  const [rollingDie, setRollingDie] = useState(false);
 
   const commitState = (next) => {
     if (mode === 'online') {
@@ -145,30 +94,43 @@ export default function BrainDiceGame({
     }
   };
 
+  // Direct Reveal -> Shuffle -> Play Flow
   useEffect(() => {
-    if (!state || state.phase !== 'memorize') return;
-    setMemorizeCountdown(3);
+    if (!state || state.phase !== 'reveal') return;
+    if (mode === 'online' && state.players[0]?.id !== localPlayerId) return;
 
-    const t1 = setTimeout(() => setMemorizeCountdown(2), 1000);
-    const t2 = setTimeout(() => setMemorizeCountdown(1), 2000);
-    const t3 = setTimeout(() => {
-      if (mode !== 'online' || state.players[0]?.id === localPlayerId) {
-        commitState({
-          ...state,
-          phase: 'playing',
-          diceMultiplier: Math.floor(Math.random() * 3) + 1,
-          lastAction: `${state.players[0]?.name}'s turn — Roll & Match!`,
-        });
-      }
-    }, 3200);
+    const t1 = setTimeout(() => {
+      commitState({
+        ...state,
+        phase: 'shuffling',
+        lastAction: 'Shuffling cards...',
+      });
+    }, 1500);
 
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-      clearTimeout(t3);
-    };
+    return () => clearTimeout(t1);
   }, [state?.phase]);
 
+  useEffect(() => {
+    if (!state || state.phase !== 'shuffling') return;
+    if (mode === 'online' && state.players[0]?.id !== localPlayerId) return;
+
+    const t2 = setTimeout(() => {
+      const remixed = shuffleArray(state.tiles).map((t, idx) => ({
+        ...t,
+        index: idx,
+      }));
+      commitState({
+        ...state,
+        tiles: remixed,
+        phase: 'playing',
+        lastAction: `${state.players[0]?.name}'s turn — Find a pair!`,
+      });
+    }, 650);
+
+    return () => clearTimeout(t2);
+  }, [state?.phase]);
+
+  // Resolve 2 flipped cards
   useEffect(() => {
     if (!state || state.phase !== 'resolving' || state.flippedIndices.length !== 2) return;
     if (mode === 'online' && state.players[state.currentTurn]?.id !== localPlayerId) return;
@@ -184,7 +146,7 @@ export default function BrainDiceGame({
           idx === i1 || idx === i2 ? { ...t, matched: true } : t
         );
         const nextStreak = (state.streaks[activePlayer.id] || 0) + 1;
-        const points = 10 * nextStreak * state.diceMultiplier;
+        const points = 10 * nextStreak;
         const nextScores = {
           ...state.scores,
           [activePlayer.id]: (state.scores[activePlayer.id] || 0) + points,
@@ -206,11 +168,10 @@ export default function BrainDiceGame({
           streaks: { ...state.streaks, [activePlayer.id]: nextStreak },
           flippedIndices: [],
           phase: allMatched ? 'finished' : 'playing',
-          diceMultiplier: Math.floor(Math.random() * 3) + 1,
           winnerId,
           lastAction: allMatched
-            ? 'All dice matched!'
-            : `${activePlayer.name} matched +${points} pts (${nextStreak}x combo)!`,
+            ? 'All pairs matched!'
+            : `${activePlayer.name} +${points} pts (${nextStreak}x streak)!`,
         });
       } else {
         const nextTurn = (state.currentTurn + 1) % state.players.length;
@@ -221,15 +182,15 @@ export default function BrainDiceGame({
           flippedIndices: [],
           currentTurn: nextTurn,
           phase: 'playing',
-          diceMultiplier: Math.floor(Math.random() * 3) + 1,
-          lastAction: `No match! ${nextPlayer.name}'s turn`,
+          lastAction: `No match • ${nextPlayer.name}'s turn`,
         });
       }
-    }, 850);
+    }, 650);
 
     return () => clearTimeout(timer);
   }, [state?.phase, state?.flippedIndices]);
 
+  // Bot AI Turn
   useEffect(() => {
     if (mode !== 'ai' || !state || state.phase !== 'playing') return;
     const activePlayer = state.players[state.currentTurn];
@@ -266,7 +227,7 @@ export default function BrainDiceGame({
       }
 
       handleFlipTile(pickIdx, true);
-    }, 650);
+    }, 550);
 
     return () => clearTimeout(timer);
   }, [state, mode]);
@@ -299,28 +260,14 @@ export default function BrainDiceGame({
     });
   };
 
-  const handleRollDice = () => {
-    if (!isMyTurn || rollingDie) return;
-    setRollingDie(true);
-    setTimeout(() => {
-      setRollingDie(false);
-      const rolled = Math.floor(Math.random() * 3) + 1;
-      commitState({
-        ...state,
-        diceMultiplier: rolled,
-        lastAction: `${activePlayer.name} rolled a ${rolled}x Multiplier!`,
-      });
-    }, 450);
-  };
-
-  const handleRestart = () => {
+  const handleRestart = (nextGrid = state.gridSize || '4x4') => {
     setAiMemory({});
-    commitState(createInitialBrainDiceState(state.players));
+    commitState(createInitialBrainDiceState(state.players, nextGrid));
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center px-3 sm:px-6 pt-14 pb-6 max-w-2xl mx-auto text-[#F1F5F9]">
-      <div className="w-full flex items-center justify-between mb-4 pr-12">
+    <div className="min-h-[100dvh] w-full flex flex-col items-center justify-center px-3 pt-14 pb-6 text-[#F1F5F9]">
+      <div className="w-full flex items-center justify-between mb-3 pr-12">
         <button
           onClick={onExit}
           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold bg-white/10 border border-white/15 text-[#F1F5F9] hover:bg-white/15 transition active:scale-95"
@@ -328,91 +275,78 @@ export default function BrainDiceGame({
           <ArrowLeft className="w-4 h-4" /> Exit
         </button>
 
-        <motion.button
-          animate={rollingDie ? { rotate: [0, 180, 360], scale: [1, 1.15, 1] } : {}}
-          onClick={handleRollDice}
-          disabled={!isMyTurn}
-          className="px-4 py-2 rounded-full text-xs font-bold bg-white/10 border border-white/15 text-[#F1F5F9] flex items-center gap-2 transition active:scale-95"
-        >
-          <Dices className="w-4 h-4 text-amber-400" />
-          <span>Multiplier: {state.diceMultiplier}x</span>
-        </motion.button>
+        {/* Grid Size Toggle (4x4 | 4x6) */}
+        {(mode !== 'online' || state.players[0]?.id === localPlayerId) && (
+          <div className="flex items-center gap-1 bg-white/10 p-0.5 rounded-full border border-white/15">
+            {['4x4', '4x6'].map((g) => (
+              <button
+                key={g}
+                onClick={() => handleRestart(g)}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition ${
+                  (state.gridSize || '4x4') === g
+                    ? 'bg-white text-[#1C1F24]'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                {g}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
-      <div className="w-full grid grid-cols-2 gap-3 mb-4">
+      {/* 2-Player Scoreboard */}
+      <div className="w-full grid grid-cols-2 gap-2.5 mb-3">
         {state.players.map((p, idx) => {
           const isActive = state.currentTurn === idx && state.phase !== 'finished';
           return (
             <div
               key={p.id}
-              className={`rounded-2xl p-3.5 bg-white/[0.07] border flex items-center justify-between transition ${
-                isActive ? 'border-white/60 ring-2 ring-white/20 scale-[1.02]' : 'border-white/15 opacity-75'
+              className={`rounded-2xl p-3 bg-white/[0.07] border flex items-center justify-between transition-transform duration-150 ${
+                isActive ? 'border-white/70 ring-2 ring-white/25' : 'border-white/15 opacity-75'
               }`}
             >
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs font-bold text-[#F1F5F9] truncate">{p.name}</p>
-                <div className="flex items-center gap-1 text-[11px] text-slate-400 mt-0.5">
+                <div className="flex items-center gap-1 text-[10px] text-slate-400 mt-0.5">
                   <Flame className="w-3 h-3 text-amber-400" />
                   <span>Streak {state.streaks[p.id] || 0}</span>
                 </div>
               </div>
-              <span className="text-2xl font-black text-[#F1F5F9]">{state.scores[p.id] || 0}</span>
+              <span className="text-xl font-black text-[#F1F5F9]">{state.scores[p.id] || 0}</span>
             </div>
           );
         })}
       </div>
 
-      <div className="mb-4 px-4 py-2 rounded-full text-xs font-bold bg-white/10 border border-white/15 text-[#F1F5F9] text-center">
-        {state.phase === 'memorize'
-          ? `Memorize the dice! Hiding in ${memorizeCountdown}s...`
-          : state.lastAction}
+      <div className="mb-3 px-4 py-1.5 rounded-full text-xs font-bold bg-white/10 border border-white/15 text-[#F1F5F9] text-center">
+        {state.lastAction}
       </div>
 
-      <div className="w-full max-w-[380px] grid grid-cols-4 gap-2.5 sm:gap-3">
+      {/* 4x4 or 4x6 Monochrome Animal Grid */}
+      <div className="w-full grid grid-cols-4 gap-2">
         {state.tiles.map((tile) => {
           const isRevealed =
-            state.phase === 'memorize' ||
+            state.phase === 'reveal' ||
             tile.matched ||
             state.flippedIndices.includes(tile.index);
+          const canClick =
+            isMyTurn && !tile.matched && !state.flippedIndices.includes(tile.index);
 
           return (
-            <motion.button
-              key={tile.index}
-              whileHover={!isRevealed && isMyTurn ? { scale: 1.04, y: -2 } : {}}
-              whileTap={!isRevealed && isMyTurn ? { scale: 0.94 } : {}}
-              onClick={() => handleFlipTile(tile.index)}
-              className="aspect-square relative"
-            >
-              <motion.div
-                animate={{ rotateY: isRevealed ? 180 : 0 }}
-                transition={{ type: 'spring', stiffness: 260, damping: 20 }}
-                style={{ transformStyle: 'preserve-3d' }}
-                className="w-full h-full relative"
-              >
-                <div
-                  style={{ backfaceVisibility: 'hidden' }}
-                  className="absolute inset-0 rounded-2xl border-2 border-slate-700 bg-[#2A2E35] flex items-center justify-center shadow-[0_5px_0_rgba(11,13,18,0.6)]"
-                >
-                  <span className="text-lg text-slate-400 font-black">?</span>
-                </div>
-
-                <div
-                  style={{
-                    backfaceVisibility: 'hidden',
-                    transform: 'rotateY(180deg)',
-                  }}
-                  className={`absolute inset-0 rounded-2xl bg-[#F1F5F9] border-2 border-slate-800 flex items-center justify-center shadow-[0_5px_0_rgba(15,23,42,0.45)] ${
-                    tile.matched ? 'opacity-70 ring-2 ring-emerald-500' : ''
-                  }`}
-                >
-                  <DiceSymbolSvg face={tile} />
-                </div>
-              </motion.div>
-            </motion.button>
+            <MemoryCard
+              key={`${tile.index}_${tile.symbolId}`}
+              tile={tile}
+              isRevealed={isRevealed}
+              isShuffling={state.phase === 'shuffling'}
+              canClick={canClick}
+              onFlip={handleFlipTile}
+            />
           );
         })}
       </div>
 
+      {/* Winner Modal + Confetti */}
       <AnimatePresence>
         {state.winnerId && (
           <motion.div
@@ -437,7 +371,7 @@ export default function BrainDiceGame({
               </p>
               <div className="flex gap-3">
                 <button
-                  onClick={handleRestart}
+                  onClick={() => handleRestart(state.gridSize)}
                   className="flex-1 py-3 rounded-2xl bg-white text-[#0B0D12] text-xs font-bold flex items-center justify-center gap-1.5"
                 >
                   <RotateCcw className="w-4 h-4" /> Play Again
