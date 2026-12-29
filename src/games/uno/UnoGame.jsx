@@ -216,7 +216,7 @@ export default function UnoGame({
   const activeColorStyle = COLOR_STYLES[state.activeColor] || COLOR_STYLES.red;
 
   return (
-    <div className="min-h-[100dvh] w-full flex flex-col justify-between px-2 sm:px-6 pt-14 pb-3 max-w-5xl mx-auto text-[#F1F5F9]">
+    <div className="h-[100dvh] max-h-[100dvh] overflow-hidden w-full flex flex-col justify-between px-2 pt-14 pb-3 text-[#F1F5F9]">
       {/* Minimal Top Bar */}
       <div className="flex items-center justify-between gap-2 pr-12 shrink-0">
         <button

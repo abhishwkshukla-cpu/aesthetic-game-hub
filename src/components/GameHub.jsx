@@ -172,18 +172,16 @@ export default function GameHub({
 }) {
   const [unoCount, setUnoCount] = useState(2);
   const [dotsCount, setDotsCount] = useState(2);
-  const [memoryGrid, setMemoryGrid] = useState('4x4');
   const [hoveredGame, setHoveredGame] = useState(null);
 
   const handleCardClick = (gameId) => {
     const maxP =
       gameId === 'uno' ? unoCount : gameId === 'dots-boxes' ? dotsCount : 2;
     if (mode === 'online') {
-      onCreateOnlineRoom(gameId, maxP, { memoryGrid });
+      onCreateOnlineRoom(gameId, maxP);
     } else {
       onLaunchBotGame(gameId, {
         playerCount: maxP,
-        memoryGrid,
       });
     }
   };
@@ -267,26 +265,6 @@ export default function GameHub({
                             </button>
                           );
                         })}
-                      </div>
-                    ) : game.id === 'brain-dice' ? (
-                      <div
-                        className="flex items-center gap-1 bg-white/10 p-0.5 rounded-full"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {['4x4', '4x6'].map((g) => (
-                          <button
-                            key={g}
-                            type="button"
-                            onClick={() => setMemoryGrid(g)}
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold transition ${
-                              memoryGrid === g
-                                ? 'bg-white text-[#0B0D12]'
-                                : 'text-slate-300 hover:text-white'
-                            }`}
-                          >
-                            {g}
-                          </button>
-                        ))}
                       </div>
                     ) : (
                       <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/10 text-slate-300">

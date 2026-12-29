@@ -13,9 +13,8 @@ function shuffleArray(arr) {
   return copy;
 }
 
-export function createInitialBrainDiceState(playersList, gridSize = '4x4') {
-  const pairCount = gridSize === '4x6' ? 12 : 8;
-  const chosenIds = ANIMAL_IDS.slice(0, pairCount);
+export function createInitialBrainDiceState(playersList) {
+  const chosenIds = ANIMAL_IDS.slice(0, 8); // Strictly 4x4 grid (8 pairs = 16 cards)
   const deck = shuffleArray([...chosenIds, ...chosenIds]).map((animalId, idx) => ({
     index: idx,
     symbolId: animalId,
@@ -30,14 +29,13 @@ export function createInitialBrainDiceState(playersList, gridSize = '4x4') {
   }
 
   return {
-    players: playersList.slice(0, 2), // Strictly up to 2 players
-    gridSize,
+    players: playersList.slice(0, 2),
     tiles: deck,
     scores,
     streaks,
     currentTurn: 0,
     flippedIndices: [],
-    phase: 'reveal', // 'reveal' -> 'shuffling' -> 'playing' -> 'resolving' -> 'finished'
+    phase: 'reveal',
     lastAction: 'Glance at the cards...',
     winnerId: null,
   };
@@ -260,14 +258,14 @@ export default function BrainDiceGame({
     });
   };
 
-  const handleRestart = (nextGrid = state.gridSize || '4x4') => {
+  const handleRestart = () => {
     setAiMemory({});
-    commitState(createInitialBrainDiceState(state.players, nextGrid));
+    commitState(createInitialBrainDiceState(state.players));
   };
 
   return (
-    <div className="min-h-[100dvh] w-full flex flex-col items-center justify-center px-3 pt-14 pb-6 text-[#F1F5F9]">
-      <div className="w-full flex items-center justify-between mb-3 pr-12">
+    <div className="h-[100dvh] max-h-[100dvh] overflow-hidden w-full flex flex-col justify-between px-3 pt-14 pb-4 text-[#F1F5F9]">
+      <div className="w-full flex items-center justify-between mb-2 pr-12 shrink-0">
         <button
           onClick={onExit}
           className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold bg-white/10 border border-white/15 text-[#F1F5F9] hover:bg-white/15 transition active:scale-95"
@@ -275,28 +273,13 @@ export default function BrainDiceGame({
           <ArrowLeft className="w-4 h-4" /> Exit
         </button>
 
-        {/* Grid Size Toggle (4x4 | 4x6) */}
-        {(mode !== 'online' || state.players[0]?.id === localPlayerId) && (
-          <div className="flex items-center gap-1 bg-white/10 p-0.5 rounded-full border border-white/15">
-            {['4x4', '4x6'].map((g) => (
-              <button
-                key={g}
-                onClick={() => handleRestart(g)}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-bold transition ${
-                  (state.gridSize || '4x4') === g
-                    ? 'bg-white text-[#1C1F24]'
-                    : 'text-slate-300 hover:text-white'
-                }`}
-              >
-                {g}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-white/10 border border-white/15 text-[#F1F5F9]">
+          {state.lastAction}
+        </div>
       </div>
 
       {/* 2-Player Scoreboard */}
-      <div className="w-full grid grid-cols-2 gap-2.5 mb-3">
+      <div className="w-full grid grid-cols-2 gap-2.5 mb-2 shrink-0">
         {state.players.map((p, idx) => {
           const isActive = state.currentTurn === idx && state.phase !== 'finished';
           return (
@@ -319,31 +302,29 @@ export default function BrainDiceGame({
         })}
       </div>
 
-      <div className="mb-3 px-4 py-1.5 rounded-full text-xs font-bold bg-white/10 border border-white/15 text-[#F1F5F9] text-center">
-        {state.lastAction}
-      </div>
+      {/* Centered 4x4 Monochrome Animal Grid */}
+      <div className="flex-1 min-h-0 w-full flex items-center justify-center">
+        <div className="w-full max-w-[350px] aspect-square grid grid-cols-4 gap-2.5">
+          {state.tiles.map((tile) => {
+            const isRevealed =
+              state.phase === 'reveal' ||
+              tile.matched ||
+              state.flippedIndices.includes(tile.index);
+            const canClick =
+              isMyTurn && !tile.matched && !state.flippedIndices.includes(tile.index);
 
-      {/* 4x4 or 4x6 Monochrome Animal Grid */}
-      <div className="w-full grid grid-cols-4 gap-2">
-        {state.tiles.map((tile) => {
-          const isRevealed =
-            state.phase === 'reveal' ||
-            tile.matched ||
-            state.flippedIndices.includes(tile.index);
-          const canClick =
-            isMyTurn && !tile.matched && !state.flippedIndices.includes(tile.index);
-
-          return (
-            <MemoryCard
-              key={`${tile.index}_${tile.symbolId}`}
-              tile={tile}
-              isRevealed={isRevealed}
-              isShuffling={state.phase === 'shuffling'}
-              canClick={canClick}
-              onFlip={handleFlipTile}
-            />
-          );
-        })}
+            return (
+              <MemoryCard
+                key={`${tile.index}_${tile.symbolId}`}
+                tile={tile}
+                isRevealed={isRevealed}
+                isShuffling={state.phase === 'shuffling'}
+                canClick={canClick}
+                onFlip={handleFlipTile}
+              />
+            );
+          })}
+        </div>
       </div>
 
       {/* Winner Modal + Confetti */}

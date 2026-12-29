@@ -279,28 +279,28 @@ export default function ChessGame({
   const canUndo = mode === 'ai' && !state.winner && (state.fenHistory?.length || 0) >= 3 && isMyTurn;
 
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center px-3 sm:px-6 pt-14 pb-6 max-w-3xl mx-auto text-[#F1F5F9]">
+    <div className="h-[100dvh] max-h-[100dvh] overflow-hidden w-full flex flex-col justify-between px-3 pt-12 pb-3 text-[#F1F5F9]">
       {/* Top Action Bar */}
-      <div className="w-full flex flex-wrap items-center justify-between gap-2 mb-3 pr-12">
+      <div className="w-full flex items-center justify-between gap-2 mb-2 pr-12 shrink-0">
         <button
           onClick={onExit}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold bg-white/10 border border-white/15 text-[#F1F5F9] hover:bg-white/15 transition active:scale-95"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-white/10 border border-white/15 text-[#F1F5F9] hover:bg-white/15 transition active:scale-95"
         >
           <ArrowLeft className="w-4 h-4" /> Exit
         </button>
 
-        <div className="px-4 py-1.5 rounded-full text-xs font-bold bg-white/10 border border-white/15 text-[#F1F5F9]">
+        <div className="px-3 py-1.5 rounded-full text-[11px] font-bold bg-white/10 border border-white/15 text-[#F1F5F9] truncate max-w-[190px]">
           {state.statusText}
         </div>
       </div>
 
       {/* Control Buttons Row */}
-      <div className="w-full flex flex-wrap items-center justify-center gap-2 mb-3">
+      <div className="w-full flex items-center justify-center gap-2 mb-2 shrink-0">
         {mode === 'ai' && (
           <button
             onClick={handleUndo}
             disabled={!canUndo}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/10 border border-white/15 text-[#F1F5F9] hover:bg-white/15 disabled:opacity-40 transition active:scale-95"
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-[11px] font-semibold bg-white/10 border border-white/15 text-[#F1F5F9] hover:bg-white/15 disabled:opacity-40 transition active:scale-95"
           >
             <Undo2 className="w-3.5 h-3.5" /> Undo
           </button>
@@ -308,7 +308,7 @@ export default function ChessGame({
 
         <button
           onClick={() => setManualFlip((f) => !f)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/10 border border-white/15 text-[#F1F5F9] hover:bg-white/15 transition active:scale-95"
+          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-[11px] font-semibold bg-white/10 border border-white/15 text-[#F1F5F9] hover:bg-white/15 transition active:scale-95"
         >
           <ArrowUpDown className="w-3.5 h-3.5" /> Flip Board
         </button>
@@ -316,7 +316,7 @@ export default function ChessGame({
         {!state.winner && (
           <button
             onClick={handleResign}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/10 border border-white/15 text-rose-300 hover:bg-rose-500/20 transition active:scale-95"
+            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-[11px] font-semibold bg-white/10 border border-white/15 text-rose-300 hover:bg-rose-500/20 transition active:scale-95"
           >
             <Flag className="w-3.5 h-3.5" /> Resign
           </button>
@@ -324,10 +324,10 @@ export default function ChessGame({
       </div>
 
       {/* Top Player + Captured */}
-      <div className="w-full max-w-[420px] mx-auto rounded-2xl px-4 py-2 mb-2 bg-white/[0.07] border border-white/15 flex items-center justify-between">
+      <div className="w-full rounded-xl px-3 py-1.5 mb-1.5 bg-white/[0.07] border border-white/15 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2">
           <span
-            className={`w-3 h-3 rounded-full border ${
+            className={`w-2.5 h-2.5 rounded-full border ${
               flipBoard ? 'bg-white border-slate-400' : 'bg-[#121417] border-white/40'
             }`}
           />
@@ -335,15 +335,16 @@ export default function ChessGame({
             {flipBoard ? whitePlayer?.name : blackPlayer?.name}
           </span>
         </div>
-        <div className="flex items-center gap-0.5 text-base leading-none">
+        <div className="flex items-center gap-0.5 text-sm leading-none">
           {(flipBoard ? capturedByWhite : capturedByBlack).map((p, i) => (
             <span key={i}>{PIECE_SYMBOLS[p]}</span>
           ))}
         </div>
       </div>
 
-      {/* Matte Chess Board (Strictly Square & Mobile-First) */}
-      <div className="w-full max-w-[420px] mx-auto aspect-square rounded-2xl p-1.5 bg-white/10 border border-white/15 shadow-2xl">
+      {/* Matte Chess Board (Auto-Fit Inside Fixed 100dvh) */}
+      <div className="flex-1 min-h-0 w-full flex items-center justify-center">
+        <div className="h-full max-h-[370px] w-full max-w-[370px] aspect-square rounded-2xl p-1.5 bg-white/10 border border-white/15 shadow-2xl">
         <div className="w-full h-full grid grid-cols-8 grid-rows-8 rounded-xl overflow-hidden border border-[#1F242B]/25">
           {rows.map((row, rIdx) => {
             const actualRow = flipBoard ? rIdx + 1 : 8 - rIdx;
@@ -384,13 +385,14 @@ export default function ChessGame({
             });
           })}
         </div>
+        </div>
       </div>
 
       {/* Bottom Player + Captured */}
-      <div className="w-full max-w-[420px] mx-auto rounded-2xl px-4 py-2 mt-2 bg-white/[0.07] border border-white/15 flex items-center justify-between">
+      <div className="w-full rounded-xl px-3 py-1.5 mt-1.5 bg-white/[0.07] border border-white/15 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2">
           <span
-            className={`w-3 h-3 rounded-full border ${
+            className={`w-2.5 h-2.5 rounded-full border ${
               flipBoard ? 'bg-[#121417] border-white/40' : 'bg-white border-slate-400'
             }`}
           />
@@ -398,16 +400,16 @@ export default function ChessGame({
             {flipBoard ? blackPlayer?.name : whitePlayer?.name}
           </span>
         </div>
-        <div className="flex items-center gap-0.5 text-base leading-none">
+        <div className="flex items-center gap-0.5 text-sm leading-none">
           {(flipBoard ? capturedByBlack : capturedByWhite).map((p, i) => (
             <span key={i}>{PIECE_SYMBOLS[p]}</span>
           ))}
         </div>
       </div>
 
-      {/* Clear Move History Panel Below Board */}
-      <div className="w-full max-w-[420px] mx-auto rounded-2xl p-3 mt-2 bg-white/[0.07] border border-white/15">
-        <div className="flex items-center justify-between text-[11px] font-bold text-slate-300 mb-2">
+      {/* Compact Move History Panel Below Board */}
+      <div className="w-full rounded-xl p-2.5 mt-1.5 bg-white/[0.07] border border-white/15 shrink-0">
+        <div className="flex items-center justify-between text-[10px] font-bold text-slate-300 mb-1">
           <span>Move History</span>
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1">
@@ -422,9 +424,9 @@ export default function ChessGame({
         </div>
 
         {!state.moveHistory || state.moveHistory.length === 0 ? (
-          <p className="text-[11px] text-slate-400 text-center py-1">No moves yet</p>
+          <p className="text-[10px] text-slate-400 text-center py-0.5">No moves yet</p>
         ) : (
-          <div className="max-h-28 overflow-y-auto no-scrollbar space-y-1 text-xs font-mono">
+          <div className="max-h-14 overflow-y-auto no-scrollbar space-y-0.5 text-[11px] font-mono">
             {Array.from({ length: Math.ceil(state.moveHistory.length / 2) }).map((_, turnIdx) => {
               const whiteMove = state.moveHistory[turnIdx * 2];
               const blackMove = state.moveHistory[turnIdx * 2 + 1];

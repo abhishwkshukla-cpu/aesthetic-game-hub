@@ -149,9 +149,9 @@ export default function DotsAndBoxesGame({
   };
 
   return (
-    <div className="min-h-[100dvh] w-full flex flex-col justify-between px-3 pt-14 pb-4 text-[#F1F5F9]">
+    <div className="h-[100dvh] max-h-[100dvh] overflow-hidden w-full flex flex-col justify-between px-3 pt-14 pb-4 text-[#F1F5F9]">
       {/* Top Bar */}
-      <div className="flex items-center justify-between gap-2 mb-2 pr-12">
+      <div className="flex items-center justify-between gap-2 mb-2 pr-12 shrink-0">
         <button
           onClick={onExit}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-white/10 border border-white/15 text-[#F1F5F9] hover:bg-white/15 transition active:scale-95"
@@ -229,7 +229,7 @@ export default function DotsAndBoxesGame({
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        className="flex-1 w-full rounded-2xl bg-[#12151B] border border-white/15 overflow-hidden relative flex items-center justify-center touch-none select-none shadow-inner"
+        className="flex-1 min-h-0 w-full rounded-2xl bg-[#12151B] border border-white/15 overflow-hidden relative flex items-center justify-center touch-none select-none shadow-inner"
       >
         <div
           style={{

@@ -11,6 +11,7 @@
     background-color: #040D1A;
     color: #F8FAFC;
     overflow-x: hidden;
+    overscroll-behavior: none;
     -webkit-tap-highlight-color: transparent;
   }
 

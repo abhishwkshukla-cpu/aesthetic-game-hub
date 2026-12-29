@@ -38,7 +38,7 @@ export default function NamePromptModal({
 
   const title =
     actionType === 'invite'
-      ? `Joining Room ${presetRoomCode}`
+      ? `You're invited to Room #${presetRoomCode}`
       : actionType === 'join'
       ? 'Join with Invite Code'
       : actionType === 'online'

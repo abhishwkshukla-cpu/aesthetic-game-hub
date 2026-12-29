@@ -135,11 +135,15 @@ export default function App() {
   return (
     <AudioProvider isGameplay={isGameplay} onlineRoomCode={activeOnlineRoomCode}>
       <div className="min-h-screen w-full bg-[#07090d] flex justify-center">
-        <div className="max-w-[430px] w-full min-h-[100dvh] mx-auto relative overflow-x-hidden shadow-2xl bg-[#07090d] isolate">
+        <div
+          className={`max-w-[430px] w-full mx-auto relative overflow-x-hidden shadow-2xl bg-[#07090d] isolate ${
+            isGameplay ? 'h-[100dvh] max-h-[100dvh] overflow-hidden flex flex-col' : 'min-h-[100dvh]'
+          }`}
+        >
           <DynamicBackground isGameplay={isGameplay} />
           <FloatingControls visible={isGameplay} />
 
-          <div className="relative z-10 min-h-[100dvh]">
+          <div className={`relative z-10 ${isGameplay ? 'h-full flex-1 min-h-0 flex flex-col' : 'min-h-[100dvh]'}`}>
             {screen === 'landing' && (
               <LandingPage onSelectAction={handleLandingAction} />
             )}
@@ -219,7 +223,7 @@ export default function App() {
           {pendingPrompt && (
             <NamePromptModal
               actionType={pendingPrompt.action}
-              initialName={playerName}
+              initialName={pendingPrompt.action === 'invite' ? '' : playerName}
               presetRoomCode={pendingPrompt.roomCode || ''}
               loading={online.loading}
               error={online.error}
