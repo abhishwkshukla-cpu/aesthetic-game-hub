@@ -132,13 +132,24 @@ export default function App() {
   const isGameplay = screen === 'game';
   const activeOnlineRoomCode = selectedMode === 'online' ? online.room?.code : null;
 
+  useEffect(() => {
+    document.documentElement.classList.toggle('gameplay-locked', isGameplay);
+    document.body.classList.toggle('gameplay-locked', isGameplay);
+    return () => {
+      document.documentElement.classList.remove('gameplay-locked');
+      document.body.classList.remove('gameplay-locked');
+    };
+  }, [isGameplay]);
+
   return (
     <AudioProvider isGameplay={isGameplay} onlineRoomCode={activeOnlineRoomCode}>
       <div className="min-h-screen w-full bg-[#07090d] flex justify-center">
         <div
-          className={`max-w-[430px] w-full mx-auto relative overflow-x-hidden shadow-2xl bg-[#07090d] isolate ${
-            isGameplay ? 'h-[100dvh] max-h-[100dvh] overflow-hidden flex flex-col' : 'min-h-[100dvh]'
-          }`}
+          className={
+            isGameplay
+              ? 'fixed inset-0 mx-auto max-w-[430px] w-full h-[100dvh] overflow-hidden flex flex-col shadow-2xl bg-[#07090d] isolate'
+              : 'max-w-[430px] w-full min-h-[100dvh] mx-auto relative overflow-x-hidden shadow-2xl bg-[#07090d] isolate'
+          }
         >
           <DynamicBackground isGameplay={isGameplay} />
           <FloatingControls visible={isGameplay} />

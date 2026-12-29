@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowLeft, RotateCcw, Sparkles, Flame } from 'lucide-react';
-import { ANIMAL_IDS, AnimalSvg } from './AnimalSvgs';
+import { ANIMAL_IDS, ANIMAL_THEMES, AnimalSvg } from './AnimalSvgs';
 import WinConfetti from '../../components/WinConfetti';
 
 function shuffleArray(arr) {
@@ -42,28 +42,49 @@ export function createInitialBrainDiceState(playersList) {
 }
 
 const MemoryCard = React.memo(function MemoryCard({ tile, isRevealed, isShuffling, canClick, onFlip }) {
+  const theme = ANIMAL_THEMES[tile.symbolId] || ANIMAL_THEMES.cat;
+
   return (
     <button
       type="button"
       onClick={() => onFlip(tile.index)}
       disabled={!canClick}
-      className={`aspect-square relative rounded-xl transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+      style={{ perspective: '800px' }}
+      className={`aspect-square relative rounded-xl ${
         canClick ? 'cursor-pointer active:scale-95' : 'cursor-default'
-      } ${isShuffling ? 'scale-90 opacity-75' : 'scale-100 opacity-100'}`}
+      } ${isShuffling ? 'scale-90' : 'scale-100'} transition-transform duration-150`}
     >
-      {isRevealed ? (
+      <div
+        style={{
+          transformStyle: 'preserve-3d',
+          transition: 'transform 0.38s cubic-bezier(0.22, 1, 0.36, 1)',
+          transform: isRevealed ? 'rotateY(180deg)' : 'rotateY(0deg)',
+        }}
+        className="w-full h-full relative"
+      >
+        {/* Front / Hidden Face (rotateY 0deg, 100% solid opaque) */}
         <div
-          className={`w-full h-full rounded-xl bg-[#F8FAFC] border-2 flex items-center justify-center shadow-md ${
-            tile.matched ? 'border-emerald-500 ring-2 ring-emerald-400/50' : 'border-slate-800'
-          }`}
+          style={{ backfaceVisibility: 'hidden' }}
+          className="absolute inset-0 rounded-xl bg-[#111827] border-2 border-white/20 flex items-center justify-center shadow-md opacity-100"
         >
-          <AnimalSvg id={tile.symbolId} className="w-7 h-7 sm:w-8 sm:h-8" />
-        </div>
-      ) : (
-        <div className="w-full h-full rounded-xl bg-[#111827] border-2 border-white/20 flex items-center justify-center shadow-md">
           <div className="w-3.5 h-3.5 rounded-full border-2 border-white/35" />
         </div>
-      )}
+
+        {/* Revealed Animal Face (rotateY 180deg, 100% solid opaque) */}
+        <div
+          style={{
+            backfaceVisibility: 'hidden',
+            transform: 'rotateY(180deg)',
+            backgroundColor: theme.cardBg,
+            borderColor: tile.matched ? '#10B981' : theme.border,
+          }}
+          className={`absolute inset-0 rounded-xl border-2 flex items-center justify-center shadow-md opacity-100 ${
+            tile.matched ? 'ring-2 ring-emerald-400/60' : ''
+          }`}
+        >
+          <AnimalSvg id={tile.symbolId} className="w-8 h-8 sm:w-9 sm:h-9" />
+        </div>
+      </div>
     </button>
   );
 });
@@ -303,8 +324,8 @@ export default function BrainDiceGame({
       </div>
 
       {/* Centered 4x4 Monochrome Animal Grid */}
-      <div className="flex-1 min-h-0 w-full flex items-center justify-center">
-        <div className="w-full max-w-[350px] aspect-square grid grid-cols-4 gap-2.5">
+      <div className="flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden p-3">
+        <div className="w-full max-w-[340px] max-h-full aspect-square grid grid-cols-4 gap-2.5">
           {state.tiles.map((tile) => {
             const isRevealed =
               state.phase === 'reveal' ||
