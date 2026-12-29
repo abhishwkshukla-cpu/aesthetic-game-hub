@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Bot, Globe, Play, Hash } from 'lucide-react';
+import { ArrowLeft, Bot, Globe, Play } from 'lucide-react';
 import { GAMES } from '../lib/gameRegistry';
 
 function UnoPreview({ hovered }) {
@@ -28,7 +28,7 @@ function UnoPreview({ hovered }) {
               ? { type: 'spring', stiffness: 260, damping: 18 }
               : { duration: 3.2 + idx * 0.25, repeat: Infinity, ease: 'easeInOut' }
           }
-          className={`absolute w-10 h-14 rounded-xl bg-white p-[2px] shadow-lg select-none`}
+          className="absolute w-10 h-14 rounded-xl bg-white p-[2px] shadow-lg select-none"
         >
           <div className={`w-full h-full rounded-[10px] ${c.bg} flex items-center justify-center ${c.text} font-black text-xs`}>
             {c.label}
@@ -54,11 +54,7 @@ function ChessPreview({ hovered }) {
             <div
               key={idx}
               className={`flex items-center justify-center transition-colors ${
-                isTarget
-                  ? 'bg-amber-200/75'
-                  : isLight
-                  ? 'bg-[#E7E5DF]'
-                  : 'bg-[#7D8597]'
+                isTarget ? 'bg-amber-200/75' : isLight ? 'bg-[#E7E5DF]' : 'bg-[#7D8597]'
               }`}
             >
               {isTarget && <span className="w-2.5 h-2.5 rounded-full bg-slate-900/40" />}
@@ -66,12 +62,8 @@ function ChessPreview({ hovered }) {
           );
         })}
 
-        {/* Gliding Pawn */}
         <motion.span
-          animate={{
-            x: hovered ? 0 : [0, 0, 0],
-            y: hovered ? -38 : [0, -18, 0],
-          }}
+          animate={{ y: hovered ? -38 : [0, -18, 0] }}
           transition={
             hovered
               ? { type: 'spring', stiffness: 280, damping: 18 }
@@ -81,8 +73,6 @@ function ChessPreview({ hovered }) {
         >
           ♙
         </motion.span>
-
-        {/* Subtle Knight */}
         <motion.span
           animate={{ y: hovered ? -2 : [0, -3, 0] }}
           transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut' }}
@@ -90,8 +80,6 @@ function ChessPreview({ hovered }) {
         >
           ♞
         </motion.span>
-
-        {/* Subtle King */}
         <span className="absolute bottom-1 right-3 text-2xl text-white [text-shadow:0_1px_3px_rgba(11,13,18,0.9)] select-none">
           ♔
         </span>
@@ -139,10 +127,7 @@ function DicePreview({ hovered }) {
           className="absolute w-12 h-12 rounded-xl bg-white/95 border border-white shadow-[0_6px_0_rgba(148,163,184,0.45)] relative"
         >
           {pipPositions[d.pips].map((pos, pIdx) => (
-            <span
-              key={pIdx}
-              className={`absolute ${pos} w-2 h-2 rounded-full bg-[#0B0D12]`}
-            />
+            <span key={pIdx} className={`absolute ${pos} w-2 h-2 rounded-full bg-[#0B0D12]`} />
           ))}
         </motion.div>
       ))}
@@ -154,13 +139,11 @@ function DotsBoxesPreview({ hovered }) {
   return (
     <div className="relative h-24 w-full flex items-center justify-center">
       <div className="grid grid-cols-3 gap-3 relative p-2">
-        {/* Highlighted Box */}
         <motion.div
           animate={{ opacity: hovered ? 0.35 : 0.15 }}
           transition={{ duration: 0.2 }}
           className="absolute top-3 left-3 w-7 h-7 bg-blue-500 rounded-sm"
         />
-        {/* Sample Lines */}
         <div className="absolute top-3 left-3 w-7 h-0.5 bg-red-400" />
         <div className="absolute top-3 left-3 w-0.5 h-7 bg-blue-400" />
         <motion.div
@@ -184,22 +167,17 @@ export default function GameHub({
   onBack,
   onLaunchBotGame,
   onCreateOnlineRoom,
-  onJoinOnlineRoom,
   onlineError,
   onlineLoading,
 }) {
-  const [joinCode, setJoinCode] = useState('');
-  const [playerCount, setPlayerCount] = useState(2);
-  const [memoryGrid, setMemoryGrid] = useState('4x4'); // '4x4' | '4x6'
+  const [unoCount, setUnoCount] = useState(2);
+  const [dotsCount, setDotsCount] = useState(2);
+  const [memoryGrid, setMemoryGrid] = useState('4x4');
   const [hoveredGame, setHoveredGame] = useState(null);
 
-  const visibleGames =
-    playerCount > 2
-      ? GAMES.filter((g) => g.id === 'uno' || g.id === 'dots-boxes')
-      : GAMES;
-
   const handleCardClick = (gameId) => {
-    const maxP = gameId === 'uno' || gameId === 'dots-boxes' ? playerCount : 2;
+    const maxP =
+      gameId === 'uno' ? unoCount : gameId === 'dots-boxes' ? dotsCount : 2;
     if (mode === 'online') {
       onCreateOnlineRoom(gameId, maxP, { memoryGrid });
     } else {
@@ -211,10 +189,10 @@ export default function GameHub({
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center px-4 py-16">
-      <div className="w-full max-w-4xl">
-        {/* Top Bar */}
-        <div className="flex items-center justify-between mb-6">
+    <div className="min-h-[100dvh] w-full flex flex-col px-4 py-10">
+      <div className="w-full">
+        {/* Clean Top Bar */}
+        <div className="flex items-center justify-between mb-5">
           <button
             onClick={onBack}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold glass-panel hover:bg-white/10 transition active:scale-95"
@@ -238,104 +216,57 @@ export default function GameHub({
           </div>
         </div>
 
-        {/* Join Room Box for Online Mode */}
-        {mode === 'online' && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-6 rounded-2xl p-4 sm:p-5 glass-panel flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3"
-          >
-            <div>
-              <h3 className="text-sm font-bold text-white">Have an Invite Code?</h3>
-              <p className="text-xs text-slate-400">Enter a 6-character room code to join friends.</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1.5 px-3 py-2 rounded-xl border bg-black/30 border-white/15">
-                <Hash className="w-4 h-4 text-slate-400" />
-                <input
-                  type="text"
-                  maxLength={6}
-                  value={joinCode}
-                  onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                  placeholder="ABC123"
-                  className="w-24 bg-transparent text-sm font-mono font-bold tracking-widest uppercase outline-none text-white"
-                />
-              </div>
-              <button
-                disabled={joinCode.trim().length < 4 || onlineLoading}
-                onClick={() => onJoinOnlineRoom(joinCode)}
-                className="px-4 py-2.5 rounded-xl bg-white text-[#0B0D12] text-xs font-bold shadow-md disabled:opacity-40 transition active:scale-95"
-              >
-                {onlineLoading ? 'Joining...' : 'Join Room'}
-              </button>
-            </div>
-          </motion.div>
-        )}
-
         {mode === 'online' && onlineError && (
-          <div className="mb-5 rounded-2xl p-3.5 bg-rose-500/15 border border-rose-500/30 text-rose-200 text-xs font-medium">
+          <div className="mb-4 rounded-2xl p-3.5 bg-rose-500/15 border border-rose-500/30 text-rose-200 text-xs font-medium">
             {onlineError}
           </div>
         )}
 
-        {/* Player Count Selector (Both Online & Bot Modes) */}
-        <div className="mb-5 rounded-2xl px-4 py-3 glass-panel flex flex-wrap items-center justify-between gap-3">
-          <span className="text-xs font-semibold text-slate-300">Players:</span>
-          <div className="flex items-center gap-2">
-            {[2, 3, 4].map((count) => (
-              <button
-                key={count}
-                onClick={() => setPlayerCount(count)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
-                  playerCount === count
-                    ? 'bg-white text-[#0B0D12]'
-                    : 'bg-white/10 text-slate-300 hover:bg-white/15'
-                }`}
-              >
-                {count}P
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Animated Game Cards (Clean 1-Col Mobile Shell) */}
+        {/* Vertical Scrollable Game Cards with Per-Game Player Count */}
         <div className="grid grid-cols-1 gap-4">
-          {visibleGames.map((game, idx) => {
+          {GAMES.map((game, idx) => {
             const isHovered = hoveredGame === game.id;
             return (
               <motion.div
                 key={game.id}
-                initial={{ opacity: 0, y: 16 }}
+                initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.07 }}
-                whileHover={{ y: -4 }}
+                transition={{ delay: idx * 0.05 }}
+                whileHover={{ y: -3 }}
                 onHoverStart={() => setHoveredGame(game.id)}
                 onHoverEnd={() => setHoveredGame(null)}
                 onClick={() => handleCardClick(game.id)}
-                className="cursor-pointer rounded-3xl p-5 glass-panel flex flex-col justify-between border border-white/10 hover:border-white/35 hover:shadow-[0_0_26px_rgba(255,255,255,0.12)] transition"
+                className="cursor-pointer rounded-3xl p-5 glass-panel flex flex-col justify-between border border-white/10 hover:border-white/35 hover:shadow-[0_0_24px_rgba(255,255,255,0.12)] transition"
               >
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <h2 className="text-lg font-bold text-white">{game.name}</h2>
+
                     {game.id === 'uno' || game.id === 'dots-boxes' ? (
                       <div
                         className="flex items-center gap-1 bg-white/10 p-0.5 rounded-full"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        {[2, 3, 4].map((c) => (
-                          <button
-                            key={c}
-                            type="button"
-                            onClick={() => setPlayerCount(c)}
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold transition ${
-                              playerCount === c
-                                ? 'bg-white text-[#0B0D12]'
-                                : 'text-slate-300 hover:text-white'
-                            }`}
-                          >
-                            {c}P
-                          </button>
-                        ))}
+                        {[2, 3, 4].map((c) => {
+                          const active =
+                            game.id === 'uno' ? unoCount === c : dotsCount === c;
+                          return (
+                            <button
+                              key={c}
+                              type="button"
+                              onClick={() =>
+                                game.id === 'uno' ? setUnoCount(c) : setDotsCount(c)
+                              }
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold transition ${
+                                active
+                                  ? 'bg-white text-[#0B0D12]'
+                                  : 'text-slate-300 hover:text-white'
+                              }`}
+                            >
+                              {c}P
+                            </button>
+                          );
+                        })}
                       </div>
                     ) : game.id === 'brain-dice' ? (
                       <div
@@ -364,7 +295,6 @@ export default function GameHub({
                     )}
                   </div>
 
-                  {/* Live Animated Visual Area */}
                   <div className="my-3 rounded-2xl bg-black/25 border border-white/5 py-2">
                     {game.id === 'uno' && <UnoPreview hovered={isHovered} />}
                     {game.id === 'chess' && <ChessPreview hovered={isHovered} />}
@@ -372,7 +302,9 @@ export default function GameHub({
                     {game.id === 'dots-boxes' && <DotsBoxesPreview hovered={isHovered} />}
                   </div>
 
-                  <p className="text-xs text-slate-300/85 leading-relaxed mb-5">{game.tagline}</p>
+                  <p className="text-xs text-slate-300/85 leading-relaxed mb-4">
+                    {game.tagline}
+                  </p>
                 </div>
 
                 <button
@@ -388,8 +320,8 @@ export default function GameHub({
           })}
         </div>
 
-        <p className="text-center text-[11px] text-slate-400 mt-6">
-          Playing as <span className="font-semibold text-white">{playerName || 'Player 1'}</span>
+        <p className="text-center text-[11px] text-slate-400 mt-5">
+          Playing as <span className="font-semibold text-white">{playerName}</span>
         </p>
       </div>
     </div>

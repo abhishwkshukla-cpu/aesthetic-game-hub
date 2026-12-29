@@ -3,6 +3,7 @@ import { AudioProvider } from './contexts/AudioContext';
 import DynamicBackground from './components/DynamicBackground';
 import FloatingControls from './components/FloatingControls';
 import LandingPage from './components/LandingPage';
+import NamePromptModal from './components/NamePromptModal';
 import GameHub from './components/GameHub';
 import OnlineLobby from './components/OnlineLobby';
 import UnoGame from './games/uno/UnoGame';
@@ -15,36 +16,22 @@ import { getSavedPlayerName, savePlayerName } from './lib/supabaseClient';
 import { useOnlineRoom } from './hooks/useOnlineRoom';
 
 export default function App() {
-  const [playerName, setPlayerName] = useState(() => getSavedPlayerName() || 'Player 1');
+  const [playerName, setPlayerName] = useState(() => getSavedPlayerName() || '');
   const [screen, setScreen] = useState('landing'); // 'landing' | 'hub' | 'lobby' | 'game'
   const [selectedMode, setSelectedMode] = useState('ai'); // 'online' | 'ai'
-  const [botGame, setBotGame] = useState(null); // { gameId, playersList, memoryGrid }
+  const [pendingPrompt, setPendingPrompt] = useState(null); // { action: 'online'|'ai'|'join'|'invite', roomCode?: string }
+  const [botGame, setBotGame] = useState(null);
   const [onlineMemoryGrid, setOnlineMemoryGrid] = useState('4x4');
-  const [isOnline, setIsOnline] = useState(() => navigator.onLine);
 
   const online = useOnlineRoom();
 
-  useEffect(() => {
-    const onOnline = () => setIsOnline(true);
-    const onOffline = () => setIsOnline(false);
-    window.addEventListener('online', onOnline);
-    window.addEventListener('offline', onOffline);
-    return () => {
-      window.removeEventListener('online', onOnline);
-      window.removeEventListener('offline', onOffline);
-    };
-  }, []);
-
-  // Auto-join if URL has ?room=XXXXXX
+  // Gate Invite Link (?room=CODE): Block direct lobby entry until name is entered!
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const roomParam = params.get('room');
     if (roomParam) {
       setSelectedMode('online');
-      online.joinRoom(roomParam, playerName).then((ok) => {
-        if (ok) setScreen('lobby');
-        else setScreen('hub');
-      });
+      setPendingPrompt({ action: 'invite', roomCode: roomParam.toUpperCase() });
     }
   }, []);
 
@@ -55,14 +42,33 @@ export default function App() {
     }
   }, [online.room?.status, screen]);
 
-  const handlePlayerNameChange = (name) => {
-    setPlayerName(name);
-    savePlayerName(name);
+  const handleLandingAction = (action) => {
+    online.setError('');
+    setPendingPrompt({ action });
   };
 
-  const handleSelectMode = (mode) => {
-    setSelectedMode(mode);
-    setScreen('hub');
+  const handleNamePromptSubmit = async ({ name, roomCode }) => {
+    setPlayerName(name);
+    savePlayerName(name);
+
+    const action = pendingPrompt?.action;
+    if (action === 'online') {
+      setPendingPrompt(null);
+      setSelectedMode('online');
+      setScreen('hub');
+    } else if (action === 'ai') {
+      setPendingPrompt(null);
+      setSelectedMode('ai');
+      setScreen('hub');
+    } else if (action === 'join' || action === 'invite') {
+      const targetCode = action === 'invite' ? pendingPrompt.roomCode : roomCode;
+      setSelectedMode('online');
+      const ok = await online.joinRoom(targetCode, name);
+      if (ok) {
+        setPendingPrompt(null);
+        setScreen('lobby');
+      }
+    }
   };
 
   const handleLaunchBotGame = (gameId, { playerCount, memoryGrid = '4x4' }) => {
@@ -85,11 +91,6 @@ export default function App() {
     if (opts.memoryGrid) setOnlineMemoryGrid(opts.memoryGrid);
     const code = await online.createRoom(gameId, playerName, maxPlayers);
     if (code) setScreen('lobby');
-  };
-
-  const handleJoinOnlineRoom = async (code) => {
-    const ok = await online.joinRoom(code, playerName);
-    if (ok) setScreen('lobby');
   };
 
   const handleStartOnlineGame = async () => {
@@ -140,12 +141,7 @@ export default function App() {
 
           <div className="relative z-10 min-h-[100dvh]">
             {screen === 'landing' && (
-              <LandingPage
-                playerName={playerName}
-                onPlayerNameChange={handlePlayerNameChange}
-                onSelectMode={handleSelectMode}
-                isOnline={isOnline}
-              />
+              <LandingPage onSelectAction={handleLandingAction} />
             )}
 
             {screen === 'hub' && (
@@ -155,7 +151,6 @@ export default function App() {
                 onBack={() => setScreen('landing')}
                 onLaunchBotGame={handleLaunchBotGame}
                 onCreateOnlineRoom={handleCreateOnlineRoom}
-                onJoinOnlineRoom={handleJoinOnlineRoom}
                 onlineError={online.error}
                 onlineLoading={online.loading}
               />
@@ -220,6 +215,26 @@ export default function App() {
               />
             )}
           </div>
+
+          {pendingPrompt && (
+            <NamePromptModal
+              actionType={pendingPrompt.action}
+              initialName={playerName}
+              presetRoomCode={pendingPrompt.roomCode || ''}
+              loading={online.loading}
+              error={online.error}
+              onCancel={() => {
+                online.setError('');
+                setPendingPrompt(null);
+                if (pendingPrompt.action === 'invite') {
+                  const url = new URL(window.location.href);
+                  url.searchParams.delete('room');
+                  window.history.replaceState({}, '', url.toString());
+                }
+              }}
+              onSubmit={handleNamePromptSubmit}
+            />
+          )}
         </div>
       </div>
     </AudioProvider>
